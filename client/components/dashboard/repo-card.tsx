@@ -6,7 +6,6 @@ import {
   ExternalLink,
   GitBranch,
   Lock,
-  MessageSquare,
   RotateCcw,
   Sparkles,
   X,
@@ -15,11 +14,14 @@ import {
 import { IndexErrorAlert } from "@/components/dashboard/index-error-alert";
 import { LanguageBadge } from "@/components/dashboard/language-badge";
 import { IndexStatusBadge } from "@/components/dashboard/repo-status";
-import { LanguageIcon } from "@/components/icons/language-icon";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
-import { getRepoProgress, useCancelIndexing, useStartIndexing } from "@/hooks/use-repos";
+import {
+  getRepoProgress,
+  useCancelIndexing,
+  useStartIndexing,
+} from "@/hooks/use-repos";
 import type { Repository } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -29,15 +31,12 @@ export function RepoCard({ repo }: { repo: Repository }) {
   const cancelMutation = useCancelIndexing();
   const isIndexing = repo.indexStatus === "INDEXING" || indexMutation.isPending;
   const isFailed = repo.indexStatus === "FAILED";
+  const isReady = repo.indexStatus === "READY";
   const progress = getRepoProgress(repo);
 
-  function openChat() {
-    router.push(`/chat/${repo.id}`);
-  }
-
   function handlePrimary() {
-    if (repo.indexStatus === "READY") {
-      openChat();
+    if (isReady) {
+      router.push(`/chat/${repo.id}`);
       return;
     }
     indexMutation.mutate(repo.id, {
@@ -48,75 +47,73 @@ export function RepoCard({ repo }: { repo: Repository }) {
   return (
     <article
       className={cn(
-        "group flex flex-col overflow-hidden rounded-2xl border border-dashed bg-card/80 shadow-md shadow-foreground/5 transition-all",
+        "group flex flex-col overflow-hidden rounded-xl border bg-card transition-colors",
         isFailed
-          ? "border-destructive/30 bg-destructive/2 hover:border-destructive/40"
-          : "border-border/80 hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-lg hover:shadow-foreground/10"
+          ? "border-destructive/30 hover:border-destructive/50"
+          : "border-border hover:border-foreground/25"
       )}
     >
-      <div className="border-b border-dashed border-border/70 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            <LanguageBadge language={repo.language} showLabel={false} />
-            <div className="min-w-0">
-              <p className="truncate text-xs text-muted-foreground">{repo.owner}</p>
-              <h3 className="truncate font-medium">{repo.name}</h3>
-            </div>
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3 p-4 pb-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <LanguageBadge language={repo.language} showLabel={false} />
+          <div className="min-w-0">
+            <p className="truncate font-mono text-[11px] text-muted-foreground">
+              {repo.owner}
+            </p>
+            <h3 className="truncate font-heading text-sm font-semibold tracking-tight">
+              {repo.name}
+            </h3>
           </div>
-          <IndexStatusBadge status={repo.indexStatus} />
         </div>
+        <IndexStatusBadge status={repo.indexStatus} />
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        {!isFailed && (
-          <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">
-            {repo.description || "No description provided."}
-          </p>
-        )}
+      {/* Body */}
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+        <p
+          className={cn(
+            "text-xs leading-relaxed text-muted-foreground",
+            isFailed ? "line-clamp-1" : "line-clamp-2 min-h-9"
+          )}
+        >
+          {repo.description || "No description provided."}
+        </p>
 
-        {isFailed && repo.description && (
-          <p className="line-clamp-1 text-sm text-muted-foreground">
-            {repo.description}
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
           {repo.isPrivate && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 font-medium text-foreground/80">
               <Lock className="size-3" />
               Private
             </span>
           )}
-          <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1 font-mono">
             <GitBranch className="size-3" />
             {repo.defaultBranch}
           </span>
-          {repo.language && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2 py-0.5 text-xs">
-              <LanguageIcon language={repo.language} size="sm" />
-              {repo.language}
-            </span>
-          )}
+          {repo.language && <span>{repo.language}</span>}
           {repo.chunkCount > 0 && (
             <span
               className={cn(
-                "rounded-full border border-dashed px-2 py-0.5 text-xs",
-                isFailed
-                  ? "border-destructive/20 text-destructive/80"
-                  : "text-muted-foreground"
+                "tabular-nums",
+                isFailed && "text-destructive/90"
               )}
             >
               {repo.chunkCount.toLocaleString()} chunks
-              {isFailed ? " indexed" : ""}
+            </span>
+          )}
+          {(repo.filesSkipped ?? 0) > 0 && (
+            <span className="tabular-nums text-muted-foreground/80">
+              {repo.filesSkipped} skipped
             </span>
           )}
         </div>
 
         {isIndexing && (
-          <div className="space-y-2 rounded-xl border border-dashed bg-muted/30 p-3">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Indexing…</span>
-              <span>
+          <div className="space-y-1.5 rounded-lg bg-muted/60 p-3">
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+              <span>Indexing files…</span>
+              <span className="font-mono">
                 {repo.filesProcessed}/{repo.filesTotal || "?"}
               </span>
             </div>
@@ -129,21 +126,23 @@ export function RepoCard({ repo }: { repo: Repository }) {
         )}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-border/70 p-4">
+      {/* Footer */}
+      <div className="mt-auto flex items-center justify-between gap-2 border-t bg-muted/20 px-4 py-3">
         {repo.htmlUrl ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<a href={repo.htmlUrl} target="_blank" rel="noreferrer" />}
+          <a
+            href={repo.htmlUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ExternalLink data-icon="inline-start" />
             GitHub
-          </Button>
+            <ExternalLink className="size-3" />
+          </a>
         ) : (
           <span />
         )}
 
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           {isIndexing && (
             <Button
               variant="outline"
@@ -160,16 +159,13 @@ export function RepoCard({ repo }: { repo: Repository }) {
               Cancel
             </Button>
           )}
-          {repo.indexStatus === "READY" && (
-            <Button variant="secondary" size="sm" onClick={openChat}>
-              <MessageSquare data-icon="inline-start" />
-              Chat
-            </Button>
-          )}
           <Button
             size="sm"
-            variant={isFailed ? "outline" : "default"}
-            className={cn(isFailed && "border-destructive/30 text-destructive hover:bg-destructive/10")}
+            variant={isFailed ? "outline" : isReady ? "default" : "secondary"}
+            className={cn(
+              isFailed &&
+                "border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            )}
             disabled={isIndexing}
             onClick={handlePrimary}
           >
@@ -178,9 +174,9 @@ export function RepoCard({ repo }: { repo: Repository }) {
                 <Spinner data-icon="inline-start" />
                 Indexing
               </>
-            ) : repo.indexStatus === "READY" ? (
+            ) : isReady ? (
               <>
-                Open
+                Open chat
                 <ArrowRight data-icon="inline-end" />
               </>
             ) : isFailed ? (

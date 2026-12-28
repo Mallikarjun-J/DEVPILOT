@@ -24,6 +24,7 @@ export type Repository = {
   chunkCount: number;
   filesTotal: number;
   filesProcessed: number;
+  filesSkipped?: number;
   errorMessage: string | null;
 };
 
@@ -32,6 +33,7 @@ export type IndexStatusResponse = {
   indexStatus: IndexStatus;
   filesTotal: number;
   filesProcessed: number;
+  filesSkipped?: number;
   chunkCount: number;
   indexedAt: string | null;
   errorMessage: string | null;
@@ -49,6 +51,17 @@ export type Citation = {
   startLine: number | null;
   endLine: number | null;
   language: string | null;
+};
+
+export type RepoFileSnippet = {
+  filePath: string;
+  language: string;
+  branch: string;
+  content: string;
+  totalLines: number;
+  startLine: number | null;
+  endLine: number | null;
+  htmlUrl: string;
 };
 
 export type ChatMessage = {
@@ -126,6 +139,17 @@ export const api = {
     apiFetch<Repository>(`/api/repos/${id}/cancel`, { method: "POST" }),
   indexStatus: (id: string) =>
     apiFetch<IndexStatusResponse>(`/api/repos/${id}/status`),
+  getFileSnippet: (
+    id: string,
+    path: string,
+    startLine?: number | null,
+    endLine?: number | null
+  ) => {
+    const params = new URLSearchParams({ path });
+    if (startLine != null) params.set("startLine", String(startLine));
+    if (endLine != null) params.set("endLine", String(endLine));
+    return apiFetch<RepoFileSnippet>(`/api/repos/${id}/file?${params.toString()}`);
+  },
    createSession: (repositoryId: string, title?: string) =>
     apiFetch<ChatSession>("/api/chat/sessions", {
       method: "POST",
@@ -137,4 +161,6 @@ export const api = {
     ),
   getMessages: (sessionId: string) =>
     apiFetch<ChatMessage[]>(`/api/chat/sessions/${sessionId}`),
+  deleteSession: (sessionId: string) =>
+    apiFetch<void>(`/api/chat/sessions/${sessionId}`, { method: "DELETE" }),
 };

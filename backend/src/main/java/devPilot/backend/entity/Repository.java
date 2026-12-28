@@ -81,6 +81,13 @@ public class Repository {
     @Builder.Default
     private int filesProcessed = 0;
 
+    @Column(name = "files_skipped", nullable = false, columnDefinition = "integer not null default 0")
+    @Builder.Default
+    private int filesSkipped = 0;
+
+    @Column(name = "active_job_id")
+    private UUID activeJobId;
+
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 

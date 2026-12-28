@@ -1,0 +1,26 @@
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dp-bg" x1="4" y1="60" x2="60" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#09090B" />
+      <stop offset="55%" stop-color="#18181B" />
+      <stop offset="100%" stop-color="#27272A" />
+    </linearGradient>
+    <radialGradient id="dp-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(46 18) rotate(135) scale(42)">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="dp-rim" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#dp-bg)" />
+  <rect width="64" height="64" rx="16" fill="url(#dp-glow)" />
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="url(#dp-rim)" stroke-width="1.5" />
+  <g transform="translate(0.5 -0.5)">
+    <path d="M44.2 15.3L15.1 26.2C13.7 26.7 13.7 28.7 15.2 29.1L27.1 32.1C28.1 32.3 29.1 32.0 29.8 31.3L45.1 16.5C45.9 15.7 45.2 14.9 44.2 15.3Z" fill="#FAFAFA" />
+    <path d="M48.7 19.8L37.8 48.9C37.3 50.3 35.3 50.3 34.9 48.8L31.9 36.9C31.7 35.9 32.0 34.9 32.7 34.2L47.5 18.9C48.3 18.1 49.1 18.8 48.7 19.8Z" fill="#A1A1AA" />
+    <circle cx="20.5" cy="43.5" r="4.6" fill="#FAFAFA" />
+  </g>
+</svg>

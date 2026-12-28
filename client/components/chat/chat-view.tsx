@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatMessages } from "@/components/chat/chat-messages";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
+import { CitationDrawer } from "@/components/chat/citation-drawer";
 import { IndexingState } from "@/components/chat/indexing-state";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import {
   useStreamChat,
 } from "@/hooks/use-chat";
 import { useIndexStatus, useRepository } from "@/hooks/use-repos";
+import type { Citation } from "@/lib/api";
 
 export function ChatView({ repoId }: { repoId: string }) {
   const repoQuery = useRepository(repoId);
@@ -36,13 +38,13 @@ export function ChatView({ repoId }: { repoId: string }) {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
     null
   );
+  const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const autoCreateRef = useRef(false);
 
-  const sessionId =
-    selectedSessionId ?? sessionsQuery.data?.[0]?.id ?? null;
+  const sessionId = selectedSessionId ?? sessionsQuery.data?.[0]?.id ?? null;
 
   const messagesQuery = useChatMessages(sessionId);
-  const { send, stop, streaming, streamText } = useStreamChat(sessionId);
+  const { send, stop, streaming, streamText } = useStreamChat(sessionId, repoId);
 
   useEffect(() => {
     if (!ready || sessionsQuery.isLoading) return;
@@ -72,10 +74,10 @@ export function ChatView({ repoId }: { repoId: string }) {
 
   if (repoQuery.isLoading) {
     return (
-      <AppShell title="Loading chat…">
+      <AppShell title="Loading repository…">
         <div className="grid flex-1 gap-4 p-4 md:grid-cols-[18rem_1fr]">
-          <Skeleton className="min-h-80 rounded-2xl" />
-          <Skeleton className="min-h-80 rounded-2xl" />
+          <Skeleton className="min-h-80 rounded-xl" />
+          <Skeleton className="min-h-80 rounded-xl" />
         </div>
       </AppShell>
     );
@@ -84,34 +86,37 @@ export function ChatView({ repoId }: { repoId: string }) {
   if (repoQuery.isError || !repoQuery.data) {
     return (
       <AppShell title="Repository unavailable">
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
           <p className="text-sm text-muted-foreground">
             {(repoQuery.error as Error)?.message ?? "Repository not found"}
           </p>
-          <Button render={<Link href="/dashboard" />}>Back to dashboard</Button>
+          <Button size="sm" render={<Link href="/dashboard" />}>
+            Back to repositories
+          </Button>
         </div>
       </AppShell>
     );
   }
 
   const repo = repoQuery.data;
+  const headerDescription = ready
+    ? `${repo.defaultBranch} · ${repo.chunkCount.toLocaleString()} indexed chunks`
+    : indexStatus === "INDEXING"
+      ? "Indexing repository…"
+      : "Index required before chatting";
 
   return (
     <AppShell
       title={repo.fullName}
-      description={
-        ready
-          ? "Ask questions grounded in this repository"
-          : "Waiting for indexing to finish"
-      }
+      description={headerDescription}
       actions={
         <Button variant="outline" size="sm" render={<Link href="/dashboard" />}>
-          <ArrowLeft data-icon="inline-start" />
+          <ArrowLeft data-icon="inline-start" className="size-3.5" />
           Repos
         </Button>
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <div className="flex h-[calc(100svh-3.5rem)] min-h-0 flex-col md:h-[calc(100svh-4.5rem)] md:flex-row">
         <ChatSidebar
           repo={{
             ...repo,
@@ -124,9 +129,15 @@ export function ChatView({ repoId }: { repoId: string }) {
           }}
           sessionId={sessionId}
           onSelectSession={setSelectedSessionId}
+          onSessionDeleted={(deletedId) => {
+            if (selectedSessionId === deletedId || sessionId === deletedId) {
+              stop();
+              setSelectedSessionId(null);
+            }
+          }}
         />
 
-        <section className="flex min-h-[70vh] min-w-0 flex-1 flex-col">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
           {!ready ? (
             <IndexingState repo={repo} status={statusQuery.data} />
           ) : (
@@ -134,8 +145,11 @@ export function ChatView({ repoId }: { repoId: string }) {
               <ChatMessages
                 repo={repo}
                 messages={messagesQuery.data ?? []}
+                streaming={streaming}
                 streamText={streamText}
                 isLoading={messagesQuery.isLoading}
+                onSelectPrompt={sessionId ? send : undefined}
+                onSelectCitation={setActiveCitation}
               />
               <ChatComposer
                 disabled={!sessionId}
@@ -147,6 +161,11 @@ export function ChatView({ repoId }: { repoId: string }) {
           )}
         </section>
       </div>
+      <CitationDrawer
+        repo={repo}
+        citation={activeCitation}
+        onClose={() => setActiveCitation(null)}
+      />
     </AppShell>
   );
 }

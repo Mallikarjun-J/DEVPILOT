@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import devPilot.backend.dto.IndexStatusResponse;
+import devPilot.backend.dto.RepoFileSnippetResponse;
 import devPilot.backend.dto.RepositoryResponse;
 import devPilot.backend.entity.Repository;
 import devPilot.backend.security.CurrentUser;
@@ -50,7 +51,7 @@ public class RepoController {
     public ResponseEntity<RepositoryResponse> index(@PathVariable UUID id) {
         UUID userId = currentUser.require().getId();
         Repository repo = indexingService.startIndexing(id, userId);
-        indexingService.indexAsync(id, userId);
+        indexingService.indexAsync(id, userId, repo.getActiveJobId());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(repoService.toResponse(repo));
     }
 
@@ -65,5 +66,15 @@ public class RepoController {
     public IndexStatusResponse status(@PathVariable UUID id) {
         UUID userId = currentUser.require().getId();
         return repoService.status(id, userId);
+    }
+
+    @GetMapping("/{id}/file")
+    public RepoFileSnippetResponse file(
+            @PathVariable UUID id,
+            @RequestParam("path") String path,
+            @RequestParam(name = "startLine", required = false) Integer startLine,
+            @RequestParam(name = "endLine", required = false) Integer endLine) {
+        UUID userId = currentUser.require().getId();
+        return repoService.getFileSnippet(id, userId, path, startLine, endLine);
     }
 }

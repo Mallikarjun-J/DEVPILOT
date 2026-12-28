@@ -15,8 +15,10 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import devPilot.backend.security.GithubOAuth2UserService;
+import devPilot.backend.security.OriginValidationFilter;
 import lombok.RequiredArgsConstructor;
 
 @Configuration
@@ -30,10 +32,14 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             AuthenticationSuccessHandler oauth2SuccessHandler,
-            AuthenticationFailureHandler oauth2FailureHandler) throws Exception {
+            AuthenticationFailureHandler oauth2FailureHandler,
+            @Value("${app.cors.allowed-origins:}") String allowedOrigins) throws Exception {
+        OriginValidationFilter originValidationFilter = new OriginValidationFilter(allowedOrigins);
+
         http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
+                .addFilterBefore(originValidationFilter, UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
@@ -41,9 +47,12 @@ public class SecurityConfig {
                                 "/api/auth/login-url",
                                 "/oauth2/**",
                                 "/login/oauth2/**",
+                                "/actuator/health",
+                                "/actuator/health/**",
                                 "/error")
                         .permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/actuator/**").authenticated()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(ex -> ex

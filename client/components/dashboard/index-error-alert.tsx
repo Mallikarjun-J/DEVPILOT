@@ -11,10 +11,11 @@ import {
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 
-const SUMMARY_LIMIT = 100;
+const SUMMARY_LIMIT = 96;
 
 function getErrorSummary(message: string) {
-  const line = message.split("\n").find((part) => part.trim())?.trim() ?? message;
+  const line =
+    message.split("\n").find((part) => part.trim())?.trim() ?? message;
   if (line.length <= SUMMARY_LIMIT) return line;
   return `${line.slice(0, SUMMARY_LIMIT - 1)}…`;
 }
@@ -27,7 +28,7 @@ export function IndexErrorAlert({ message }: { message: string }) {
   return (
     <Alert
       variant="destructive"
-      className="border-dashed border-destructive/30 bg-destructive/5 px-3 py-2.5"
+      className="border border-destructive/25 bg-destructive/5 px-3 py-2.5"
     >
       <AlertCircle className="size-4" />
       <AlertTitle className="text-xs font-semibold">Indexing failed</AlertTitle>
@@ -54,7 +55,7 @@ export function IndexErrorAlert({ message }: { message: string }) {
               />
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2">
-              <div className="max-h-28 overflow-y-auto rounded-md border border-destructive/20 bg-destructive/10 p-2.5">
+              <div className="max-h-28 overflow-y-auto rounded-md border border-destructive/20 bg-destructive/10 p-2.5 font-mono text-[11px]">
                 <p className="wrap-break-word whitespace-pre-wrap leading-relaxed">
                   {message}
                 </p>

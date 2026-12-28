@@ -2,14 +2,8 @@
 
 import { AlertCircle, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
 
+import { DevPilotIcon } from "@/components/icons/devpilot-icon";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Progress } from "@/components/ui/progress";
 import {
   getRepoProgress,
@@ -29,6 +23,7 @@ export function IndexingState({
   const cancelMutation = useCancelIndexing();
   const filesProcessed = status?.filesProcessed ?? repo.filesProcessed;
   const filesTotal = status?.filesTotal ?? repo.filesTotal;
+  const filesSkipped = status?.filesSkipped ?? repo.filesSkipped ?? 0;
   const chunkCount = status?.chunkCount ?? repo.chunkCount;
   const progress = getRepoProgress({ filesProcessed, filesTotal });
   const indexStatus = status?.indexStatus ?? repo.indexStatus;
@@ -36,87 +31,100 @@ export function IndexingState({
 
   if (indexStatus === "FAILED") {
     return (
-      <Empty className="h-full border-0">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <AlertCircle className="text-destructive" />
-          </EmptyMedia>
-          <EmptyTitle>Indexing failed</EmptyTitle>
-          <EmptyDescription>
-            {errorMessage || "Something went wrong while indexing this repository."}
-          </EmptyDescription>
-        </EmptyHeader>
-        <Button
-          onClick={() => indexMutation.mutate(repo.id)}
-          disabled={indexMutation.isPending}
-        >
-          <RotateCcw data-icon="inline-start" />
-          Retry indexing
-        </Button>
-      </Empty>
+      <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+        <div className="w-full max-w-md space-y-5 rounded-2xl border border-destructive/30 bg-card p-8">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+            <AlertCircle className="size-5" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="font-heading text-lg font-semibold">
+              Indexing failed
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground wrap-break-word">
+              {errorMessage ||
+                "Something went wrong while indexing this repository."}
+            </p>
+          </div>
+          <Button
+            onClick={() => indexMutation.mutate(repo.id)}
+            disabled={indexMutation.isPending}
+          >
+            <RotateCcw data-icon="inline-start" className="size-3.5" />
+            Retry indexing
+          </Button>
+        </div>
+      </div>
     );
   }
 
   if (indexStatus === "PENDING") {
     return (
-      <Empty className="h-full border-0">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Sparkles />
-          </EmptyMedia>
-          <EmptyTitle>Repository not indexed</EmptyTitle>
-          <EmptyDescription>
-            Index this repository to begin chatting with its codebase.
-          </EmptyDescription>
-        </EmptyHeader>
-        <Button
-          onClick={() => indexMutation.mutate(repo.id)}
-          disabled={indexMutation.isPending}
-        >
-          <Sparkles data-icon="inline-start" />
-          Start indexing
-        </Button>
-      </Empty>
-    );
-  }
-
-  return (
-    <Empty className="h-full border-0">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Loader2 className="animate-spin" />
-        </EmptyMedia>
-        <EmptyTitle>Indexing {repo.fullName}</EmptyTitle>
-        <EmptyDescription>
-          {filesTotal > 0
-            ? `${filesProcessed} of ${filesTotal} files · ${chunkCount} chunks embedded`
-            : "Fetching repository files and preparing embeddings…"}
-        </EmptyDescription>
-      </EmptyHeader>
-      <div className="w-full max-w-sm space-y-4">
-        <div className="space-y-2">
-          <Progress value={Math.max(progress, filesTotal ? progress : 12)} />
-          <p className="text-center text-xs text-muted-foreground">
-            You can leave this page open — chat unlocks when indexing finishes.
-          </p>
-        </div>
-        <div className="flex justify-center">
+      <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+        <div className="w-full max-w-md space-y-5 rounded-2xl border bg-card p-8">
+          <DevPilotIcon className="mx-auto size-11 rounded-xl" />
+          <div className="space-y-1.5">
+            <h2 className="font-heading text-lg font-semibold">
+              Repository not indexed
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Index <span className="font-mono text-foreground">{repo.name}</span>{" "}
+              to unlock codebase chat and citations.
+            </p>
+          </div>
           <Button
-            variant="outline"
-            size="sm"
-            className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={() => cancelMutation.mutate(repo.id)}
-            disabled={cancelMutation.isPending}
+            onClick={() => indexMutation.mutate(repo.id)}
+            disabled={indexMutation.isPending}
           >
-            {cancelMutation.isPending ? (
-              <Loader2 className="animate-spin" data-icon="inline-start" />
-            ) : (
-              <X data-icon="inline-start" className="size-3.5" />
-            )}
-            Cancel indexing
+            <Sparkles data-icon="inline-start" className="size-3.5" />
+            Start indexing
           </Button>
         </div>
       </div>
-    </Empty>
+    );
+  }
+
+  const displayPercent = Math.max(progress, filesTotal ? progress : 10);
+
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+      <div className="w-full max-w-md space-y-6 rounded-2xl border bg-card p-8">
+        <div className="mx-auto flex size-11 items-center justify-center rounded-xl border bg-muted">
+          <Loader2 className="size-5 animate-spin text-foreground" />
+        </div>
+
+        <div className="space-y-1.5">
+          <h2 className="font-heading text-lg font-semibold tracking-tight">
+            Indexing {repo.name}
+          </h2>
+          <p className="font-mono text-xs text-muted-foreground tabular-nums">
+            {filesTotal > 0
+              ? `${filesProcessed} / ${filesTotal} files · ${chunkCount.toLocaleString()} chunks${filesSkipped > 0 ? ` · ${filesSkipped} skipped` : ""}`
+              : "Fetching repository files and preparing embeddings…"}
+          </p>
+        </div>
+
+        <div className="space-y-2.5">
+          <Progress value={displayPercent} />
+          <p className="text-xs text-muted-foreground">
+            Chat unlocks automatically when indexing finishes.
+          </p>
+        </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => cancelMutation.mutate(repo.id)}
+          disabled={cancelMutation.isPending}
+        >
+          {cancelMutation.isPending ? (
+            <Loader2 className="size-3.5 animate-spin" data-icon="inline-start" />
+          ) : (
+            <X data-icon="inline-start" className="size-3.5" />
+          )}
+          Cancel indexing
+        </Button>
+      </div>
+    </div>
   );
 }
