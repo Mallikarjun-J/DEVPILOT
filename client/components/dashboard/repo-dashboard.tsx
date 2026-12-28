@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FolderGit2 } from "lucide-react";
+import { FolderGit2, RotateCcw } from "lucide-react";
 
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { RepoCard } from "@/components/dashboard/repo-card";
@@ -28,6 +28,22 @@ export function RepoDashboard() {
     "all"
   );
 
+  const counts = useMemo(() => {
+    const list = reposQuery.data ?? [];
+    const byVisibility = list.filter((repo) => {
+      if (visibility === "private" && !repo.isPrivate) return false;
+      if (visibility === "public" && repo.isPrivate) return false;
+      return true;
+    });
+    return {
+      ALL: byVisibility.length,
+      READY: byVisibility.filter((r) => r.indexStatus === "READY").length,
+      INDEXING: byVisibility.filter((r) => r.indexStatus === "INDEXING").length,
+      PENDING: byVisibility.filter((r) => r.indexStatus === "PENDING").length,
+      FAILED: byVisibility.filter((r) => r.indexStatus === "FAILED").length,
+    };
+  }, [reposQuery.data, visibility]);
+
   const filtered = useMemo(() => {
     const list = reposQuery.data ?? [];
     const q = search.trim().toLowerCase();
@@ -47,6 +63,13 @@ export function RepoDashboard() {
 
   const readyCount =
     reposQuery.data?.filter((r) => r.indexStatus === "READY").length ?? 0;
+  const hasFilters = search.trim() !== "" || status !== "ALL" || visibility !== "all";
+
+  function clearFilters() {
+    setSearch("");
+    setStatus("ALL");
+    setVisibility("all");
+  }
 
   return (
     <div className="flex min-h-full flex-col">
@@ -57,23 +80,24 @@ export function RepoDashboard() {
         onVisibilityChange={setVisibility}
         status={status}
         onStatusChange={setStatus}
+        counts={counts}
         totalCount={reposQuery.data?.length}
         readyCount={readyCount}
         onSync={() => refresh.mutate()}
         isSyncing={refresh.isPending || reposQuery.isFetching}
       />
 
-      <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4 md:p-6">
         {reposQuery.isLoading && (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-64 rounded-2xl" />
+              <Skeleton key={i} className="h-52 rounded-xl" />
             ))}
           </div>
         )}
 
         {reposQuery.isError && (
-          <Empty className="border border-dashed">
+          <Empty className="border bg-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FolderGit2 />
@@ -88,16 +112,28 @@ export function RepoDashboard() {
         )}
 
         {reposQuery.isSuccess && filtered.length === 0 && (
-          <Empty className="border border-dashed">
+          <Empty className="border bg-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FolderGit2 />
               </EmptyMedia>
               <EmptyTitle>No repositories match</EmptyTitle>
               <EmptyDescription>
-                Try clearing filters or syncing again.
+                {hasFilters
+                  ? "Clear active filters or try a different search term."
+                  : "Sync your GitHub account to import repositories."}
               </EmptyDescription>
             </EmptyHeader>
+            {hasFilters ? (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                <RotateCcw data-icon="inline-start" className="size-3.5" />
+                Reset filters
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => refresh.mutate()}>
+                Sync GitHub
+              </Button>
+            )}
           </Empty>
         )}
 

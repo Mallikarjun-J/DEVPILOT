@@ -24,10 +24,10 @@ public class CitationMapper {
     public CitationDto fromDocument(Document document) {
         var meta = document.getMetadata();
         return new CitationDto(
-                stringVal(meta.get("filePath")),
-                intVal(meta.get("startLine")),
-                intVal(meta.get("endLine")),
-                stringVal(meta.get("language")));
+                stringVal(meta.get(RagSettings.METADATA_FILE_PATH)),
+                intVal(meta.get(RagSettings.METADATA_START_LINE)),
+                intVal(meta.get(RagSettings.METADATA_END_LINE)),
+                stringVal(meta.get(RagSettings.METADATA_LANGUAGE)));
     }
 
     public String toJson(List<CitationDto> citations) {

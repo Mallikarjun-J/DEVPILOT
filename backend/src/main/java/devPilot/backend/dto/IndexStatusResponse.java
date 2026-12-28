@@ -10,6 +10,7 @@ public record IndexStatusResponse(
         IndexStatus indexStatus,
         int filesTotal,
         int filesProcessed,
+        int filesSkipped,
         int chunkCount,
         Instant indexedAt,
         String errorMessage) {

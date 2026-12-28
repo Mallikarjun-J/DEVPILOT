@@ -63,7 +63,30 @@ export function useCreateChatSession(repositoryId: string) {
   });
 }
 
-export function useStreamChat(sessionId: string | null) {
+export function useDeleteChatSession(repositoryId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (sessionId: string) => api.deleteSession(sessionId),
+    onSuccess: (_, sessionId) => {
+      queryClient.removeQueries({
+        queryKey: queryKeys.chat.messages(sessionId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.chat.sessions(repositoryId),
+      });
+    },
+    onError: (error: Error) => {
+      toast.add({
+        title: "Could not delete chat",
+        description: error.message,
+        type: "error",
+      });
+    },
+  });
+}
+
+export function useStreamChat(sessionId: string | null, repositoryId?: string) {
   const queryClient = useQueryClient();
   const [streaming, setStreaming] = useState(false);
   const [streamText, setStreamText] = useState("");
@@ -107,6 +130,11 @@ export function useStreamChat(sessionId: string | null) {
                 return [...list, message];
               }
             );
+            if (repositoryId) {
+              void queryClient.invalidateQueries({
+                queryKey: queryKeys.chat.sessions(repositoryId),
+              });
+            }
           },
           onToken: (token) => {
             setStreamText((prev) => prev + token);
@@ -138,11 +166,12 @@ export function useStreamChat(sessionId: string | null) {
         setStreaming(false);
       }
     },
-    [sessionId, streaming, queryClient]
+    [sessionId, repositoryId, streaming, queryClient]
   );
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
+    setStreamText("");
     setStreaming(false);
   }, []);
 

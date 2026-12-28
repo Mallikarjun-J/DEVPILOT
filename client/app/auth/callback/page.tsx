@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { useCurrentUser } from "@/hooks/use-auth";
+import { DevPilotIcon } from "@/components/icons/devpilot-icon";
 import { Spinner } from "@/components/ui/spinner";
+import { useCurrentUser } from "@/hooks/use-auth";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -22,9 +23,12 @@ export default function AuthCallbackPage() {
   }, [user, isLoading, isFetched, isError, router]);
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-3">
-      <Spinner className="size-6" />
-      <p className="text-sm text-muted-foreground">Finishing GitHub sign-in…</p>
+    <div className="flex min-h-svh flex-col items-center justify-center gap-4 bg-background px-5 text-center">
+      <DevPilotIcon className="size-11 rounded-xl" />
+      <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+        <Spinner className="size-4" />
+        <span>Finishing GitHub sign-in…</span>
+      </div>
     </div>
   );
 }

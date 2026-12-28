@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevPilot — 03. RAG Vector Search &amp; Real-Time SSE Streaming</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #f8fafc;
+      color: #1e293b;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(5, 150, 105, 0.08);
+      color: #059669;
+      border: 1px solid #059669;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .header h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .header p {
+      color: #64748b;
+      font-size: 0.9rem;
+      max-width: 880px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+    .diagram-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      margin-bottom: 32px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    .diagram-card svg { width: 100%; height: auto; display: block; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .summary-card h3 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .summary-card ul {
+      list-style: none;
+      font-size: 0.78rem;
+      color: #475569;
+      line-height: 1.75;
+    }
+    .summary-card ul li::before {
+      content: "→ ";
+      color: #059669;
+      font-weight: 700;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      color: #94a3b8;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <span class="badge">03 · Conversational Codebase Intelligence (RAG + SSE)</span>
+      <h1>RAG Vector Search, Grounding &amp; Real-Time SSE Streaming</h1>
+      <p>End-to-end conversational RAG pipeline: optimistic React Query updates, metadata-isolated Top-8 HNSW cosine vector search, strict codebase prompt grounding, reactive Gemini token streaming over Server-Sent Events, and deep-linked GitHub citations.</p>
+    </div>
+
+    <div class="diagram-card">
+      <svg viewBox="0 0 1300 960" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="0.5"/>
+          </pattern>
+          <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891b2"/>
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+          <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+          </marker>
+        </defs>
+
+        <!-- Canvas Background -->
+        <rect width="1300" height="960" fill="#ffffff"/>
+        <rect width="1300" height="960" fill="url(#grid)"/>
+
+        <!-- ======================================================================= -->
+        <!-- 1. ALL CONNECTOR ARROWS (DRAWN FIRST BEHIND COMPONENT BOXES)            -->
+        <!-- ======================================================================= -->
+
+        <!-- U1 (ChatView) -> U2 (useStreamChat Optimistic UI) -->
+        <line x1="210" y1="180" x2="210" y2="230" stroke="#0891b2" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+        <!-- U2 -> U3 (streamChatMessage fetch POST) -->
+        <line x1="210" y1="345" x2="210" y2="395" stroke="#0891b2" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+        <!-- U3 -> R1 (POST /api/chat/sessions/{id}/messages via gutter x=410) -->
+        <path d="M 365 435 L 410 435 L 410 125 L 465 125" fill="none" stroke="#0891b2" stroke-width="1.8" marker-end="url(#arrow-cyan)"/>
+
+        <!-- R1 -> R2 (Persist User Message & Auto-Title) -->
+        <line x1="650" y1="175" x2="650" y2="225" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+        <!-- R2 -> D1 (Neon PostgreSQL chat_sessions & user message insert) -->
+        <path d="M 835 280 L 885 280 L 885 132 L 935 132" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arrow-purple)"/>
+
+        <!-- R2 -> R3 (CodeContextRetriever + CitationMapper) -->
+        <line x1="650" y1="340" x2="650" y2="390" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+        <!-- R3 <-> D2 (Gemini Embedding Model embeds user question) -->
+        <path d="M 835 425 L 885 425 L 885 292 L 935 292" fill="none" stroke="#d97706" stroke-width="1.6" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)"/>
+
+        <!-- R3 <-> D3 (Neon pgvector Top-8 similaritySearch with repoId filter) -->
+        <line x1="835" y1="460" x2="935" y2="460" stroke="#7c3aed" stroke-width="1.8" marker-start="url(#arrow-purple)" marker-end="url(#arrow-purple)"/>
+
+        <!-- R3 -> R4 (ChatPromptBuilder) -->
+        <line x1="650" y1="515" x2="650" y2="565" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+        <!-- R4 -> R5 (ChatStreamHandler SseEmitter) -->
+        <line x1="650" y1="675" x2="650" y2="720" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+        <!-- R5 <-> D4 (Google Gemini 3.5 Flash Lite reactive stream) -->
+        <path d="M 835 755 L 885 755 L 885 627 L 935 627" fill="none" stroke="#d97706" stroke-width="1.8" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)"/>
+
+        <!-- R5 -> D5 (Save ASSISTANT message + citations JSON on stream complete) -->
+        <line x1="835" y1="785" x2="935" y2="785" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arrow-purple)"/>
+
+        <!-- R5 -> U3 (Real-Time SSE Event Stream: user_message, token, assistant_message, done via gutter x=422) -->
+        <path d="M 465 775 L 422 775 L 422 475 L 365 475" fill="none" stroke="#e11d48" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrow-rose)"/>
+
+        <!-- U3 -> U4 (Streamdown live Markdown + Shiki code rendering) -->
+        <line x1="210" y1="515" x2="210" y2="565" stroke="#e11d48" stroke-width="1.6" marker-end="url(#arrow-rose)"/>
+
+        <!-- U4 -> U5 (CitationChips deep-linked to GitHub) -->
+        <line x1="210" y1="675" x2="210" y2="720" stroke="#0891b2" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+        <!-- ======================================================================= -->
+        <!-- 2. REGION CONTAINERS                                                    -->
+        <!-- ======================================================================= -->
+
+        <!-- Region 1: Next.js 16 Chat UI & Stream Consumer -->
+        <rect x="30" y="20" width="360" height="835" rx="12" fill="rgba(8, 145, 178, 0.02)" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="50" y="48" fill="#0891b2" font-size="11" font-weight="700" letter-spacing="0.08em">1. NEXT.JS 16 CHAT UI &amp; SSE CONSUMER</text>
+
+        <!-- Region 2: Spring Boot RAG & SSE Engine -->
+        <rect x="440" y="20" width="420" height="835" rx="12" fill="rgba(5, 150, 105, 0.02)" stroke="#059669" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="460" y="48" fill="#059669" font-size="11" font-weight="700" letter-spacing="0.08em">2. SPRING BOOT RAG &amp; SSE STREAM ENGINE</text>
+
+        <!-- Region 3: Vector Search, DB & Gemini LLM -->
+        <rect x="910" y="20" width="360" height="835" rx="12" fill="rgba(124, 58, 237, 0.02)" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="930" y="48" fill="#7c3aed" font-size="11" font-weight="700" letter-spacing="0.08em">3. PGVECTOR HNSW &amp; GEMINI 3.5 FLASH LITE</text>
+
+        <!-- ======================================================================= -->
+        <!-- 3. COMPONENT BOXES (OPAQUE WHITE MASK + SEMANTIC FILL)                  -->
+        <!-- ======================================================================= -->
+
+        <!-- COLUMN 1: FRONTEND -->
+        <!-- U1: ChatView & Session Management -->
+        <rect x="55" y="75" width="310" height="105" rx="6" fill="#ffffff"/>
+        <rect x="55" y="75" width="310" height="105" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="210" y="101" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">ChatView.tsx &amp; Session Sidebar</text>
+        <text x="210" y="121" text-anchor="middle" fill="#475569" font-size="10">app/chat/[repoId]/page.tsx</text>
+        <text x="210" y="139" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">Loads sessions via GET /api/chat/sessions</text>
+        <text x="210" y="157" text-anchor="middle" fill="#64748b" font-size="9">Auto-creates session on first question</text>
+
+        <!-- U2: useStreamChat Optimistic UI -->
+        <rect x="55" y="230" width="310" height="115" rx="6" fill="#ffffff"/>
+        <rect x="55" y="230" width="310" height="115" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="210" y="256" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">useStreamChat() · Optimistic UI</text>
+        <text x="210" y="276" text-anchor="middle" fill="#475569" font-size="10">hooks/use-chat.ts</text>
+        <text x="210" y="294" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">1. Appends temp-${Date.now()} user bubble</text>
+        <text x="210" y="312" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">2. Creates AbortController for Stop button</text>
+        <text x="210" y="330" text-anchor="middle" fill="#64748b" font-size="9">3. Rolls back optimistic msg on network error</text>
+
+        <!-- U3: lib/stream-chat.ts ReadableStream -->
+        <rect x="55" y="395" width="310" height="120" rx="6" fill="#ffffff"/>
+        <rect x="55" y="395" width="310" height="120" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="210" y="421" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">lib/stream-chat.ts (SSE Parser)</text>
+        <text x="210" y="441" text-anchor="middle" fill="#475569" font-size="10">fetch() POST + res.body.getReader()</text>
+        <text x="210" y="459" text-anchor="middle" fill="#e11d48" font-size="9.5" font-weight="600">Decodes UTF-8 stream &amp; splits on "\n\n"</text>
+        <text x="210" y="477" text-anchor="middle" fill="#e11d48" font-size="9.5" font-weight="600">Dispatches: user_message | token |</text>
+        <text x="210" y="495" text-anchor="middle" fill="#e11d48" font-size="9.5" font-weight="600">assistant_message | error | done</text>
+
+        <!-- U4: ChatMarkdown (Streamdown + Shiki) -->
+        <rect x="55" y="565" width="310" height="110" rx="6" fill="#ffffff"/>
+        <rect x="55" y="565" width="310" height="110" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="210" y="591" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">ChatMarkdown.tsx (Streamdown)</text>
+        <text x="210" y="611" text-anchor="middle" fill="#475569" font-size="10">Real-time streaming Markdown engine</text>
+        <text x="210" y="629" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">@streamdown/code + Shiki syntax highlighter</text>
+        <text x="210" y="647" text-anchor="middle" fill="#64748b" font-size="9">Dual theme: github-light &amp; github-dark</text>
+
+        <!-- U5: CitationChips -->
+        <rect x="55" y="720" width="310" height="105" rx="6" fill="#ffffff"/>
+        <rect x="55" y="720" width="310" height="105" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="210" y="746" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">CitationChips.tsx</text>
+        <text x="210" y="766" text-anchor="middle" fill="#475569" font-size="10">Interactive source file badges</text>
+        <text x="210" y="784" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">Deep-links to exact GitHub branch &amp; lines:</text>
+        <text x="210" y="802" text-anchor="middle" fill="#64748b" font-size="9">/blob/{defaultBranch}/{filePath}#L{start}-L{end}</text>
+
+        <!-- COLUMN 2: BACKEND RAG & SSE -->
+        <!-- R1: ChatController & ChatService -->
+        <rect x="465" y="75" width="370" height="100" rx="6" fill="#ffffff"/>
+        <rect x="465" y="75" width="370" height="100" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="650" y="101" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">ChatController &amp; ChatService</text>
+        <text x="650" y="121" text-anchor="middle" fill="#475569" font-size="10">POST /api/chat/sessions/{id}/messages</text>
+        <text x="650" y="139" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">produces = TEXT_EVENT_STREAM_VALUE</text>
+        <text x="650" y="157" text-anchor="middle" fill="#64748b" font-size="9">Verifies session owner &amp; repoStatus == READY</text>
+
+        <!-- R2: Save User Message & Auto-Title -->
+        <rect x="465" y="225" width="370" height="115" rx="6" fill="#ffffff"/>
+        <rect x="465" y="225" width="370" height="115" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="650" y="251" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Persist User Msg &amp; Auto-Title</text>
+        <text x="650" y="271" text-anchor="middle" fill="#475569" font-size="10">ChatService.streamReply()</text>
+        <text x="650" y="289" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">1. Saves ChatMessage(role = USER) to DB</text>
+        <text x="650" y="307" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">2. If title == "New Chat", renames session</text>
+        <text x="650" y="325" text-anchor="middle" fill="#64748b" font-size="9">   to first 60 chars of user's first question</text>
+
+        <!-- R3: CodeContextRetriever & CitationMapper -->
+        <rect x="465" y="390" width="370" height="125" rx="6" fill="#ffffff"/>
+        <rect x="465" y="390" width="370" height="125" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="650" y="416" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">CodeContextRetriever &amp; CitationMapper</text>
+        <text x="650" y="436" text-anchor="middle" fill="#475569" font-size="10">Multi-tenant semantic code retrieval</text>
+        <text x="650" y="454" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">SearchRequest: query(q) · topK(8)</text>
+        <text x="650" y="472" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">FilterExpression: eq("repoId", repositoryId)</text>
+        <text x="650" y="490" text-anchor="middle" fill="#64748b" font-size="9">Joins chunks with "\n\n---\n\n" + maps citations</text>
+
+        <!-- R4: ChatPromptBuilder -->
+        <rect x="465" y="565" width="370" height="110" rx="6" fill="#ffffff"/>
+        <rect x="465" y="565" width="370" height="110" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="650" y="591" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">ChatPromptBuilder.java</text>
+        <text x="650" y="611" text-anchor="middle" fill="#475569" font-size="10">Zero-hallucination prompt engineering</text>
+        <text x="650" y="629" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">System: "Answer using ONLY provided context.</text>
+        <text x="650" y="647" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">Cite file paths &amp; line ranges when relevant."</text>
+        <text x="650" y="664" text-anchor="middle" fill="#64748b" font-size="9">User: Top-8 Retrieved Chunks + User Question</text>
+
+        <!-- R5: ChatStreamHandler -->
+        <rect x="465" y="720" width="370" height="110" rx="6" fill="#ffffff"/>
+        <rect x="465" y="720" width="370" height="110" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="650" y="746" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">ChatStreamHandler (SseEmitter 180s)</text>
+        <text x="650" y="766" text-anchor="middle" fill="#475569" font-size="10">Spring AI ChatClient.stream().content()</text>
+        <text x="650" y="784" text-anchor="middle" fill="#e11d48" font-size="9.5" font-weight="600">Emits: user_message → token* → assistant_message</text>
+        <text x="650" y="802" text-anchor="middle" fill="#64748b" font-size="9">Persists complete reply + citations onFluxComplete</text>
+
+        <!-- COLUMN 3: DB & AI -->
+        <!-- D1: Neon chat_sessions -->
+        <rect x="935" y="75" width="310" height="115" rx="6" fill="#ffffff"/>
+        <rect x="935" y="75" width="310" height="115" rx="6" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="1090" y="101" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Neon DB · chat_sessions</text>
+        <text x="1090" y="121" text-anchor="middle" fill="#475569" font-size="10">Session metadata &amp; USER message</text>
+        <text x="1090" y="139" text-anchor="middle" fill="#7c3aed" font-size="9.5" font-weight="600">Stores user question before LLM call</text>
+        <text x="1090" y="157" text-anchor="middle" fill="#64748b" font-size="9">Updates session.title on first message</text>
+
+        <!-- D2: Gemini Embedding Model -->
+        <rect x="935" y="235" width="310" height="115" rx="6" fill="#ffffff"/>
+        <rect x="935" y="235" width="310" height="115" rx="6" fill="rgba(217, 119, 6, 0.08)" stroke="#d97706" stroke-width="1.5"/>
+        <text x="1090" y="261" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Gemini Embedding 001</text>
+        <text x="1090" y="281" text-anchor="middle" fill="#475569" font-size="10">Query Vectorization</text>
+        <text x="1090" y="299" text-anchor="middle" fill="#d97706" font-size="9.5" font-weight="600">Converts natural language question</text>
+        <text x="1090" y="317" text-anchor="middle" fill="#d97706" font-size="9.5" font-weight="600">into 768-dim query embedding</text>
+
+        <!-- D3: Neon pgvector HNSW search -->
+        <rect x="935" y="395" width="310" height="130" rx="6" fill="#ffffff"/>
+        <rect x="935" y="395" width="310" height="130" rx="6" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="1090" y="421" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Neon pgvector · HNSW Search</text>
+        <text x="1090" y="441" text-anchor="middle" fill="#475569" font-size="10">vector_store similaritySearch()</text>
+        <text x="1090" y="459" text-anchor="middle" fill="#7c3aed" font-size="9.5" font-weight="600">WHERE metadata-&gt;&gt;'repoId' = :repoId</text>
+        <text x="1090" y="477" text-anchor="middle" fill="#7c3aed" font-size="9.5" font-weight="600">ORDER BY embedding &lt;=&gt; :queryVec LIMIT 8</text>
+        <text x="1090" y="497" text-anchor="middle" fill="#64748b" font-size="9">Returns Top-8 relevant code chunks</text>
+
+        <!-- D4: Google Gemini 3.5 Flash Lite -->
+        <rect x="935" y="570" width="310" height="115" rx="6" fill="#ffffff"/>
+        <rect x="935" y="570" width="310" height="115" rx="6" fill="rgba(217, 119, 6, 0.08)" stroke="#d97706" stroke-width="1.5"/>
+        <text x="1090" y="596" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Google Gemini 3.5 Flash Lite</text>
+        <text x="1090" y="616" text-anchor="middle" fill="#475569" font-size="10">gemini-3.1-flash-lite-preview</text>
+        <text x="1090" y="634" text-anchor="middle" fill="#d97706" font-size="9.5" font-weight="600">temperature = 0.2 (Deterministic Code QA)</text>
+        <text x="1090" y="652" text-anchor="middle" fill="#64748b" font-size="9">Streams Flux&lt;String&gt; tokens to SseEmitter</text>
+
+        <!-- D5: Neon chat_messages -->
+        <rect x="935" y="725" width="310" height="105" rx="6" fill="#ffffff"/>
+        <rect x="935" y="725" width="310" height="105" rx="6" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="1090" y="751" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Neon DB · chat_messages</text>
+        <text x="1090" y="771" text-anchor="middle" fill="#475569" font-size="10">Saves completed ASSISTANT turn</text>
+        <text x="1090" y="789" text-anchor="middle" fill="#7c3aed" font-size="9.5" font-weight="600">content: Full Markdown response</text>
+        <text x="1090" y="807" text-anchor="middle" fill="#7c3aed" font-size="9.5" font-weight="600">citations: JSON array of CitationDto</text>
+
+        <!-- ======================================================================= -->
+        <!-- 4. CONNECTOR LABELS                                                     -->
+        <!-- ======================================================================= -->
+        <rect x="843" y="440" width="84" height="16" rx="3" fill="#ffffff"/>
+        <text x="885" y="451" text-anchor="middle" fill="#7c3aed" font-size="8.5" font-weight="700">Top-8 Chunks</text>
+
+        <rect x="372" y="455" width="85" height="16" rx="3" fill="#ffffff"/>
+        <text x="414" y="466" text-anchor="middle" fill="#e11d48" font-size="8.5" font-weight="700">SSE Stream</text>
+
+        <!-- ======================================================================= -->
+        <!-- 5. LEGEND (BELOW REGION CONTAINERS)                                     -->
+        <!-- ======================================================================= -->
+        <rect x="30" y="875" width="1240" height="60" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="55" y="910" fill="#0f172a" font-size="11" font-weight="700">LEGEND:</text>
+
+        <rect x="135" y="896" width="18" height="18" rx="4" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="162" y="910" fill="#334155" font-size="10.5" font-weight="600">Optimistic Chat UI &amp; Shiki</text>
+
+        <rect x="375" y="896" width="18" height="18" rx="4" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="402" y="910" fill="#334155" font-size="10.5" font-weight="600">SSE Event Stream (180s)</text>
+
+        <rect x="605" y="896" width="18" height="18" rx="4" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="632" y="910" fill="#334155" font-size="10.5" font-weight="600">Spring AI RAG Orchestrator</text>
+
+        <rect x="855" y="896" width="18" height="18" rx="4" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="882" y="910" fill="#334155" font-size="10.5" font-weight="600">pgvector HNSW &amp; Chat DB</text>
+
+        <rect x="1085" y="896" width="18" height="18" rx="4" fill="rgba(217, 119, 6, 0.08)" stroke="#d97706" stroke-width="1.5"/>
+        <text x="1112" y="910" fill="#334155" font-size="10.5" font-weight="600">Gemini 3.5 Flash Lite</text>
+      </svg>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <h3>1. Multi-Tenant Vector Retrieval</h3>
+        <ul>
+          <li><strong>Metadata Isolation</strong>: Every vector query enforces <code>FilterExpressionBuilder().eq("repoId", repositoryId.toString())</code> so chunks from other repositories never bleed into answers.</li>
+          <li><strong>Top-8 HNSW Cosine Search</strong>: Retrieves the 8 most semantically relevant code chunks (<code>~4,800 tokens</code> of dense source context) using PostgreSQL <code>pgvector</code> HNSW indexing.</li>
+          <li><strong>Citation Extraction</strong>: <code>CitationMapper</code> deduplicates file paths from retrieved chunk metadata into structured <code>CitationDto</code> objects.</li>
+        </ul>
+      </div>
+      <div class="summary-card">
+        <h3>2. Custom SSE Protocol over Fetch</h3>
+        <ul>
+          <li><strong>4-Phase Event Lifecycle</strong>: <code>ChatStreamHandler</code> emits <code>event: user_message</code> (persisted user DTO), <code>event: token</code> (each streamed Gemini token), <code>event: assistant_message</code> (persisted assistant DTO + citations), and <code>event: done</code>.</li>
+          <li><strong>Why Fetch + ReadableStream?</strong> Native browser <code>EventSource</code> only supports <code>GET</code> requests; DevPilot uses <code>fetch()</code> <code>POST</code> with a JSON request body and an <code>AbortController</code> for instant user cancellation.</li>
+        </ul>
+      </div>
+      <div class="summary-card">
+        <h3>3. Optimistic UI &amp; Deep-Linked Citations</h3>
+        <ul>
+          <li><strong>Zero-Latency Feedback</strong>: <code>useStreamChat()</code> inserts a temporary <code>temp-${Date.now()}</code> user message into the React Query cache immediately on submit and swaps it seamlessly when <code>event: user_message</code> arrives.</li>
+          <li><strong>Streaming Code Highlighting</strong>: <code>Streamdown</code> + <code>@streamdown/code</code> (Shiki) renders syntax-highlighted code blocks token-by-token without layout flicker.</li>
+          <li><strong>GitHub Blob Links</strong>: <code>CitationChips</code> links directly to <code>github.com/{fullName}/blob/{defaultBranch}/{filePath}</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      DevPilot System Architecture · Diagram 03 of 05 · RAG Vector Search &amp; Real-Time SSE Streaming
+    </div>
+  </div>
+</body>
+</html>

@@ -23,5 +23,6 @@ public record RepositoryResponse(
         int chunkCount,
         int filesTotal,
         int filesProcessed,
+        int filesSkipped,
         String errorMessage) {
 }

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevPilot — 05. 6-Layer System &amp; Workflow Swimlane Architecture</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #f8fafc;
+      color: #1e293b;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(8, 145, 178, 0.08);
+      color: #0891b2;
+      border: 1px solid #0891b2;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .header h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .header p {
+      color: #64748b;
+      font-size: 0.9rem;
+      max-width: 900px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+    .diagram-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      margin-bottom: 32px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    .diagram-card svg { width: 100%; height: auto; display: block; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .summary-card h3 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .summary-card ul {
+      list-style: none;
+      font-size: 0.78rem;
+      color: #475569;
+      line-height: 1.75;
+    }
+    .summary-card ul li::before {
+      content: "→ ";
+      color: #0891b2;
+      font-weight: 700;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      color: #94a3b8;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <span class="badge">05 · 6-Layer Horizontal Swimlane Architecture</span>
+      <h1>Layered System Architecture &amp; Vertical Feature Spines</h1>
+      <p>Clean separation of concerns across 6 architectural tiers—from Next.js 16 App Router Views and TanStack Query/SSE Hooks down through Spring Security 6, REST/SSE Controllers, Async/RAG Domain Services, and Cloud Persistence.</p>
+    </div>
+
+    <div class="diagram-card">
+      <svg viewBox="0 0 1300 980" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="0.5"/>
+          </pattern>
+          <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+          </marker>
+          <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891b2"/>
+          </marker>
+          <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+        </defs>
+
+        <!-- Canvas Background -->
+        <rect width="1300" height="980" fill="#ffffff"/>
+        <rect width="1300" height="980" fill="url(#grid)"/>
+
+        <!-- ======================================================================= -->
+        <!-- 1. HORIZONTAL SWIMLANE BANDS                                            -->
+        <!-- ======================================================================= -->
+
+        <!-- Swimlane 1: Client UI Layer -->
+        <rect x="30" y="20" width="1240" height="125" rx="10" fill="rgba(8, 145, 178, 0.025)" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="48" y="42" fill="#0891b2" font-size="10.5" font-weight="700" letter-spacing="0.06em">💻 LAYER 1 · NEXT.JS 16 APP ROUTER VIEWS &amp; UI COMPONENTS (REACT 19 + TAILWIND V4 + SHADCN)</text>
+
+        <!-- Swimlane 2: Client State & Streaming Layer -->
+        <rect x="30" y="162" width="1240" height="125" rx="10" fill="rgba(8, 145, 178, 0.025)" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="48" y="184" fill="#0891b2" font-size="10.5" font-weight="700" letter-spacing="0.06em">⚡ LAYER 2 · TANSTACK REACT QUERY V5 HOOKS, API CLIENT &amp; READABLESTREAM SSE PARSER</text>
+
+        <!-- Swimlane 3: Security & Crypto Boundary -->
+        <rect x="30" y="304" width="1240" height="125" rx="10" fill="rgba(225, 29, 72, 0.025)" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="48" y="326" fill="#e11d48" font-size="10.5" font-weight="700" letter-spacing="0.06em">🛡️ LAYER 3 · SPRING SECURITY 6 OAUTH2 FILTER CHAIN, CORS, SESSION &amp; AES-256 CRYPTO</text>
+
+        <!-- Swimlane 4: Spring Boot Controllers -->
+        <rect x="30" y="446" width="1240" height="125" rx="10" fill="rgba(5, 150, 105, 0.025)" stroke="#059669" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="48" y="468" fill="#059669" font-size="10.5" font-weight="700" letter-spacing="0.06em">🌐 LAYER 4 · SPRING BOOT 4.1 REST &amp; SERVER-SENT EVENTS (SSE) CONTROLLERS (/api/**)</text>
+
+        <!-- Swimlane 5: Domain, Indexing & RAG Services -->
+        <rect x="30" y="588" width="1240" height="125" rx="10" fill="rgba(234, 88, 12, 0.025)" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="48" y="610" fill="#ea580c" font-size="10.5" font-weight="700" letter-spacing="0.06em">🧠 LAYER 5 · DOMAIN SERVICES, @ASYNC INDEXING PIPELINE &amp; SPRING AI 2.0 RAG ORCHESTRATOR</text>
+
+        <!-- Swimlane 6: Persistence & Cloud Fleet -->
+        <rect x="30" y="730" width="1240" height="125" rx="10" fill="rgba(124, 58, 237, 0.025)" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="48" y="752" fill="#7c3aed" font-size="10.5" font-weight="700" letter-spacing="0.06em">☁️ LAYER 6 · DATA PERSISTENCE &amp; EXTERNAL CLOUD FLEET (NEON PGVECTOR · GITHUB API · GOOGLE GEMINI)</text>
+
+        <!-- ======================================================================= -->
+        <!-- 2. VERTICAL WORKFLOW SPINES (ROUTED STRICTLY IN COLUMN GUTTERS)         -->
+        <!--    Column 1: x=50..325 | Gutter 1: x=346 | Column 2: x=366..641         -->
+        <!--    Gutter 2: x=662     | Column 3: x=682..957 | Gutter 3: x=978         -->
+        <!--    Column 4: x=998..1250                                                -->
+        <!-- ======================================================================= -->
+
+        <!-- Spine 1 (Gutter 1 x=346, Rose #e11d48): OAuth 2.0 & AES-256 Auth Spine -->
+        <line x1="346" y1="95" x2="346" y2="800" stroke="#e11d48" stroke-width="2" marker-end="url(#arrow-rose)"/>
+        <line x1="325" y1="95" x2="346" y2="95" stroke="#e11d48" stroke-width="1.6"/>
+        <line x1="325" y1="237" x2="346" y2="237" stroke="#e11d48" stroke-width="1.6"/>
+        <line x1="325" y1="379" x2="346" y2="379" stroke="#e11d48" stroke-width="1.6"/>
+        <line x1="325" y1="521" x2="346" y2="521" stroke="#e11d48" stroke-width="1.6"/>
+        <line x1="325" y1="663" x2="346" y2="663" stroke="#e11d48" stroke-width="1.6"/>
+        <line x1="346" y1="800" x2="325" y2="800" stroke="#e11d48" stroke-width="1.6" marker-end="url(#arrow-rose)"/>
+
+        <!-- Spine 2 (Gutter 2 x=662, Orange #ea580c): Repo Sync & Async Indexing Spine -->
+        <line x1="662" y1="95" x2="662" y2="800" stroke="#ea580c" stroke-width="2" marker-end="url(#arrow-orange)"/>
+        <line x1="641" y1="95" x2="662" y2="95" stroke="#ea580c" stroke-width="1.6"/>
+        <line x1="641" y1="237" x2="662" y2="237" stroke="#ea580c" stroke-width="1.6"/>
+        <line x1="641" y1="379" x2="662" y2="379" stroke="#ea580c" stroke-width="1.6"/>
+        <line x1="641" y1="521" x2="662" y2="521" stroke="#ea580c" stroke-width="1.6"/>
+        <line x1="641" y1="663" x2="662" y2="663" stroke="#ea580c" stroke-width="1.6"/>
+        <line x1="662" y1="663" x2="682" y2="663" stroke="#ea580c" stroke-width="1.6"/>
+        <line x1="662" y1="800" x2="641" y2="800" stroke="#ea580c" stroke-width="1.6" marker-end="url(#arrow-orange)"/>
+        <line x1="662" y1="800" x2="682" y2="800" stroke="#ea580c" stroke-width="1.6" marker-end="url(#arrow-orange)"/>
+
+        <!-- Spine 3 (Gutter 3 x=978, Green #059669): RAG Vector Search & SSE Streaming Spine -->
+        <line x1="978" y1="95" x2="978" y2="800" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+        <line x1="957" y1="95" x2="978" y2="95" stroke="#059669" stroke-width="1.6"/>
+        <line x1="998" y1="95" x2="978" y2="95" stroke="#059669" stroke-width="1.6"/>
+        <line x1="957" y1="237" x2="978" y2="237" stroke="#059669" stroke-width="1.6"/>
+        <line x1="998" y1="237" x2="978" y2="237" stroke="#059669" stroke-width="1.6"/>
+        <line x1="957" y1="379" x2="978" y2="379" stroke="#059669" stroke-width="1.6"/>
+        <line x1="957" y1="521" x2="978" y2="521" stroke="#059669" stroke-width="1.6"/>
+        <line x1="998" y1="663" x2="978" y2="663" stroke="#059669" stroke-width="1.6"/>
+        <line x1="978" y1="800" x2="957" y2="800" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+        <line x1="978" y1="800" x2="998" y2="800" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+        <!-- ======================================================================= -->
+        <!-- 3. LAYER 1 BOXES (y=55, h=76)                                           -->
+        <!-- ======================================================================= -->
+        <!-- L1-C1 -->
+        <rect x="50" y="55" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="50" y="55" width="275" height="76" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="187" y="79" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Landing, Login &amp; Callback</text>
+        <text x="187" y="97" text-anchor="middle" fill="#475569" font-size="9.5">app/page.tsx · /login · /auth/callback</text>
+        <text x="187" y="115" text-anchor="middle" fill="#0891b2" font-size="9" font-weight="600">RequireAuth.tsx &amp; proxy.ts guard</text>
+
+        <!-- L1-C2 -->
+        <rect x="366" y="55" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="366" y="55" width="275" height="76" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="503" y="79" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Repo Dashboard &amp; Analytics</text>
+        <text x="503" y="97" text-anchor="middle" fill="#475569" font-size="9.5">/dashboard · /overview · /settings</text>
+        <text x="503" y="115" text-anchor="middle" fill="#0891b2" font-size="9" font-weight="600">RepoCard · IndexProgress · StatusBadge</text>
+
+        <!-- L1-C3 -->
+        <rect x="682" y="55" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="682" y="55" width="275" height="76" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="819" y="79" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Interactive Chat Workspace</text>
+        <text x="819" y="97" text-anchor="middle" fill="#475569" font-size="9.5">app/chat/[repoId]/page.tsx</text>
+        <text x="819" y="115" text-anchor="middle" fill="#0891b2" font-size="9" font-weight="600">ChatView · Session Sidebar · Composer</text>
+
+        <!-- L1-C4 -->
+        <rect x="998" y="55" width="252" height="76" rx="6" fill="#ffffff"/>
+        <rect x="998" y="55" width="252" height="76" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="1124" y="79" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Streamdown &amp; Citation UI</text>
+        <text x="1124" y="97" text-anchor="middle" fill="#475569" font-size="9.5">ChatMarkdown.tsx · CitationChips.tsx</text>
+        <text x="1124" y="115" text-anchor="middle" fill="#0891b2" font-size="9" font-weight="600">Shiki Dual-Theme + GitHub Blob Links</text>
+
+        <!-- ======================================================================= -->
+        <!-- 4. LAYER 2 BOXES (y=197, h=76)                                          -->
+        <!-- ======================================================================= -->
+        <!-- L2-C1 -->
+        <rect x="50" y="197" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="50" y="197" width="275" height="76" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="187" y="221" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Auth State Hooks</text>
+        <text x="187" y="239" text-anchor="middle" fill="#475569" font-size="9.5">hooks/use-auth.ts</text>
+        <text x="187" y="257" text-anchor="middle" fill="#0891b2" font-size="9" font-weight="600">useCurrentUser() · useLogout()</text>
+
+        <!-- L2-C2 -->
+        <rect x="366" y="197" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="366" y="197" width="275" height="76" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="503" y="221" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Repo &amp; Adaptive Polling Hooks</text>
+        <text x="503" y="239" text-anchor="middle" fill="#475569" font-size="9.5">hooks/use-repos.ts (1.5s / 2s poll)</text>
+        <text x="503" y="257" text-anchor="middle" fill="#0891b2" font-size="9" font-weight="600">useRepos · useStartIndexing · useCancel</text>
+
+        <!-- L2-C3 -->
+        <rect x="682" y="197" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="682" y="197" width="275" height="76" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="819" y="221" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Optimistic Chat Mutation Hook</text>
+        <text x="819" y="239" text-anchor="middle" fill="#475569" font-size="9.5">hooks/use-chat.ts</text>
+        <text x="819" y="257" text-anchor="middle" fill="#0891b2" font-size="9" font-weight="600">useStreamChat() + AbortController</text>
+
+        <!-- L2-C4 -->
+        <rect x="998" y="197" width="252" height="76" rx="6" fill="#ffffff"/>
+        <rect x="998" y="197" width="252" height="76" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="1124" y="221" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Fetch &amp; SSE Frame Parser</text>
+        <text x="1124" y="239" text-anchor="middle" fill="#475569" font-size="9.5">lib/api.ts · lib/stream-chat.ts</text>
+        <text x="1124" y="257" text-anchor="middle" fill="#e11d48" font-size="9" font-weight="600">ReadableStream UTF-8 event/data</text>
+
+        <!-- ======================================================================= -->
+        <!-- 5. LAYER 3 BOXES (y=339, h=76)                                          -->
+        <!-- ======================================================================= -->
+        <!-- L3-C1 -->
+        <rect x="50" y="339" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="50" y="339" width="275" height="76" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="187" y="363" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">SecurityConfig &amp; OAuth2 Login</text>
+        <text x="187" y="381" text-anchor="middle" fill="#475569" font-size="9.5">GithubOAuth2UserService.java</text>
+        <text x="187" y="399" text-anchor="middle" fill="#e11d48" font-size="9" font-weight="600">DEVPILOT_SESSION HttpOnly Cookie</text>
+
+        <!-- L3-C2 -->
+        <rect x="366" y="339" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="366" y="339" width="275" height="76" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="503" y="363" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">AES-256 Token Encryption</text>
+        <text x="503" y="381" text-anchor="middle" fill="#475569" font-size="9.5">CryptoConfig.java (TextEncryptor)</text>
+        <text x="503" y="399" text-anchor="middle" fill="#e11d48" font-size="9" font-weight="600">Encryptors.text(password, hexSalt)</text>
+
+        <!-- L3-C3 -->
+        <rect x="682" y="339" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="682" y="339" width="275" height="76" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="819" y="363" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Principal &amp; Tenant Guard</text>
+        <text x="819" y="381" text-anchor="middle" fill="#475569" font-size="9.5">CurrentUser.java · AppUserPrincipal</text>
+        <text x="819" y="399" text-anchor="middle" fill="#e11d48" font-size="9" font-weight="600">Enforces strict userId ownership</text>
+
+        <!-- L3-C4 -->
+        <rect x="998" y="339" width="252" height="76" rx="6" fill="#ffffff"/>
+        <rect x="998" y="339" width="252" height="76" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="1124" y="363" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">CORS &amp; Global Error Handler</text>
+        <text x="1124" y="381" text-anchor="middle" fill="#475569" font-size="9.5">CorsConfig · GlobalExceptionHandler</text>
+        <text x="1124" y="399" text-anchor="middle" fill="#e11d48" font-size="9" font-weight="600">400 / 401 / 404 / 500 ApiError JSON</text>
+
+        <!-- ======================================================================= -->
+        <!-- 6. LAYER 4 BOXES (y=481, h=76)                                          -->
+        <!-- ======================================================================= -->
+        <!-- L4-C1 -->
+        <rect x="50" y="481" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="50" y="481" width="275" height="76" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="187" y="505" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">AuthController (/api/auth)</text>
+        <text x="187" y="523" text-anchor="middle" fill="#475569" font-size="9.5">GET /me · GET /login-url</text>
+        <text x="187" y="541" text-anchor="middle" fill="#059669" font-size="9" font-weight="600">POST /logout (204 No Content)</text>
+
+        <!-- L4-C2 -->
+        <rect x="366" y="481" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="366" y="481" width="275" height="76" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="503" y="505" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">RepoController (/api/repos)</text>
+        <text x="503" y="523" text-anchor="middle" fill="#475569" font-size="9.5">GET /repos?refresh= · GET /{id}/status</text>
+        <text x="503" y="541" text-anchor="middle" fill="#059669" font-size="9" font-weight="600">POST /{id}/index (202) · POST /cancel</text>
+
+        <!-- L4-C3 -->
+        <rect x="682" y="481" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="682" y="481" width="275" height="76" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="819" y="505" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">ChatController (/api/chat)</text>
+        <text x="819" y="523" text-anchor="middle" fill="#475569" font-size="9.5">POST /sessions · GET /sessions/{id}</text>
+        <text x="819" y="541" text-anchor="middle" fill="#059669" font-size="9" font-weight="600">POST /sessions/{id}/messages (SSE)</text>
+
+        <!-- L4-C4 -->
+        <rect x="998" y="481" width="252" height="76" rx="6" fill="#ffffff"/>
+        <rect x="998" y="481" width="252" height="76" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="1124" y="505" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">HealthController &amp; Actuator</text>
+        <text x="1124" y="523" text-anchor="middle" fill="#475569" font-size="9.5">GET /api/health · /actuator/health</text>
+        <text x="1124" y="541" text-anchor="middle" fill="#059669" font-size="9" font-weight="600">Liveness &amp; Docker Readiness Probes</text>
+
+        <!-- ======================================================================= -->
+        <!-- 7. LAYER 5 BOXES (y=623, h=76)                                          -->
+        <!-- ======================================================================= -->
+        <!-- L5-C1 -->
+        <rect x="50" y="623" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="50" y="623" width="275" height="76" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="187" y="647" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">UserService &amp; RepoService</text>
+        <text x="187" y="665" text-anchor="middle" fill="#475569" font-size="9.5">GithubApiClient · GitHubRateLimiter</text>
+        <text x="187" y="683" text-anchor="middle" fill="#059669" font-size="9" font-weight="600">OAuth Upsert &amp; 10-Page Repo Sync</text>
+
+        <!-- L5-C2 -->
+        <rect x="366" y="623" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="366" y="623" width="275" height="76" rx="6" fill="rgba(234, 88, 12, 0.08)" stroke="#ea580c" stroke-width="1.5"/>
+        <text x="503" y="647" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">IndexingService (@Async Pool)</text>
+        <text x="503" y="665" text-anchor="middle" fill="#475569" font-size="9.5">Batch=12 · 6x Retry Backoff (429)</text>
+        <text x="503" y="683" text-anchor="middle" fill="#ea580c" font-size="9" font-weight="600">Cancel Set + Startup Crash Recovery</text>
+
+        <!-- L5-C3 -->
+        <rect x="682" y="623" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="682" y="623" width="275" height="76" rx="6" fill="rgba(234, 88, 12, 0.08)" stroke="#ea580c" stroke-width="1.5"/>
+        <text x="819" y="647" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">CodeFileFilter &amp; CodeChunker</text>
+        <text x="819" y="665" text-anchor="middle" fill="#475569" font-size="9.5">35+ Exts · &lt;=60KB · TokenTextSplitter</text>
+        <text x="819" y="683" text-anchor="middle" fill="#ea580c" font-size="9" font-weight="600">~600-Token Chunks + // File: Header</text>
+
+        <!-- L5-C4 -->
+        <rect x="998" y="623" width="252" height="76" rx="6" fill="#ffffff"/>
+        <rect x="998" y="623" width="252" height="76" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="1124" y="647" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">RAG &amp; ChatStreamHandler</text>
+        <text x="1124" y="665" text-anchor="middle" fill="#475569" font-size="9.5">CodeContextRetriever · CitationMapper</text>
+        <text x="1124" y="683" text-anchor="middle" fill="#059669" font-size="9" font-weight="600">Top-8 HNSW Search + SseEmitter(180s)</text>
+
+        <!-- ======================================================================= -->
+        <!-- 8. LAYER 6 BOXES (y=765, h=76)                                          -->
+        <!-- ======================================================================= -->
+        <!-- L6-C1 -->
+        <rect x="50" y="765" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="50" y="765" width="275" height="76" rx="6" fill="rgba(100, 116, 139, 0.08)" stroke="#64748b" stroke-width="1.5"/>
+        <text x="187" y="789" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">GitHub OAuth &amp; REST API v3</text>
+        <text x="187" y="807" text-anchor="middle" fill="#475569" font-size="9.5">/login/oauth · /user/repos · /git/trees</text>
+        <text x="187" y="825" text-anchor="middle" fill="#64748b" font-size="9" font-weight="600">Base64 Blob Fetch + 50ms Rate Pacing</text>
+
+        <!-- L6-C2 -->
+        <rect x="366" y="765" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="366" y="765" width="275" height="76" rx="6" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="503" y="789" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Neon PostgreSQL (Relational)</text>
+        <text x="503" y="807" text-anchor="middle" fill="#475569" font-size="9.5">users · repositories · chat_sessions</text>
+        <text x="503" y="825" text-anchor="middle" fill="#7c3aed" font-size="9" font-weight="600">chat_messages (Spring Data JPA)</text>
+
+        <!-- L6-C3 -->
+        <rect x="682" y="765" width="275" height="76" rx="6" fill="#ffffff"/>
+        <rect x="682" y="765" width="275" height="76" rx="6" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="819" y="789" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Neon pgvector (Vector Store)</text>
+        <text x="819" y="807" text-anchor="middle" fill="#475569" font-size="9.5">vector_store (768-dim float vectors)</text>
+        <text x="819" y="825" text-anchor="middle" fill="#7c3aed" font-size="9" font-weight="600">HNSW Cosine Distance + JSONB Filter</text>
+
+        <!-- L6-C4 -->
+        <rect x="998" y="765" width="252" height="76" rx="6" fill="#ffffff"/>
+        <rect x="998" y="765" width="252" height="76" rx="6" fill="rgba(217, 119, 6, 0.08)" stroke="#d97706" stroke-width="1.5"/>
+        <text x="1124" y="789" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">Google Gemini AI Models</text>
+        <text x="1124" y="807" text-anchor="middle" fill="#475569" font-size="9.5">gemini-embedding-001 (768-dim)</text>
+        <text x="1124" y="825" text-anchor="middle" fill="#d97706" font-size="9" font-weight="600">gemini-3.1-flash-lite-preview (Temp 0.2)</text>
+
+        <!-- ======================================================================= -->
+        <!-- 9. LEGEND (BELOW SWIMLANES)                                             -->
+        <!-- ======================================================================= -->
+        <rect x="30" y="880" width="1240" height="65" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="55" y="918" fill="#0f172a" font-size="11" font-weight="700">VERTICAL WORKFLOW SPINES:</text>
+
+        <line x1="265" y1="914" x2="305" y2="914" stroke="#e11d48" stroke-width="3"/>
+        <text x="315" y="918" fill="#334155" font-size="10.5" font-weight="600">Spine 1: OAuth 2.0 &amp; AES-256 Auth</text>
+
+        <line x1="575" y1="914" x2="615" y2="914" stroke="#ea580c" stroke-width="3"/>
+        <text x="625" y="918" fill="#334155" font-size="10.5" font-weight="600">Spine 2: Repo Sync &amp; Async Indexing</text>
+
+        <line x1="900" y1="914" x2="940" y2="914" stroke="#059669" stroke-width="3"/>
+        <text x="950" y="918" fill="#334155" font-size="10.5" font-weight="600">Spine 3: RAG Vector Search &amp; SSE Chat</text>
+      </svg>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <h3>1. Strict Unidirectional Layering</h3>
+        <ul>
+          <li><strong>Frontend Decoupling (Layers 1–2)</strong>: Next.js 16 React components never call <code>fetch()</code> directly; all state mutations, optimistic updates, and adaptive polling intervals are encapsulated inside custom TanStack Query hooks.</li>
+          <li><strong>Security Gatekeeper (Layer 3)</strong>: Every request passes through <code>SecurityConfig</code> and <code>CurrentUser.require()</code> before reaching any controller method.</li>
+        </ul>
+      </div>
+      <div class="summary-card">
+        <h3>2. Thin Controllers, Rich Domain Services</h3>
+        <ul>
+          <li><strong>Thin HTTP Boundary (Layer 4)</strong>: <code>AuthController</code>, <code>RepoController</code>, and <code>ChatController</code> handle only HTTP status codes, DTO mapping, and <code>SseEmitter</code> handoff.</li>
+          <li><strong>Resilient Core (Layer 5)</strong>: <code>IndexingService</code>, <code>CodeChunker</code>, <code>CodeContextRetriever</code>, and <code>ChatStreamHandler</code> encapsulate async concurrency, 429 exponential backoff, and RAG prompt grounding.</li>
+        </ul>
+      </div>
+      <div class="summary-card">
+        <h3>3. Cloud-Native Deployment Topology</h3>
+        <ul>
+          <li><strong>Docker Multi-Stage Builds</strong>: Backend compiles with Maven + Eclipse Temurin JDK 21 and runs on a minimal JRE 21 Alpine image with a non-root <code>spring</code> user; Frontend builds as a Next.js standalone Node 22 server.</li>
+          <li><strong>External Cloud Fleet (Layer 6)</strong>: Stateless containers connect over TLS to Neon Serverless PostgreSQL + <code>pgvector</code>, GitHub REST API v3, and Google Gemini AI.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      DevPilot System Architecture · Diagram 05 of 05 · 6-Layer System &amp; Workflow Swimlane Architecture
+    </div>
+  </div>
+</body>
+</html>

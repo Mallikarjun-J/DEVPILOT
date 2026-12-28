@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevPilot — 01. GitHub OAuth 2.0, AES-256 Encryption &amp; Repo Sync</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #f8fafc;
+      color: #1e293b;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(225, 29, 72, 0.08);
+      color: #e11d48;
+      border: 1px solid #e11d48;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .header h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .header p {
+      color: #64748b;
+      font-size: 0.9rem;
+      max-width: 860px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+    .diagram-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      margin-bottom: 32px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    .diagram-card svg { width: 100%; height: auto; display: block; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .summary-card h3 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .summary-card ul {
+      list-style: none;
+      font-size: 0.78rem;
+      color: #475569;
+      line-height: 1.75;
+    }
+    .summary-card ul li::before {
+      content: "→ ";
+      color: #e11d48;
+      font-weight: 700;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      color: #94a3b8;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <span class="badge">01 · Security &amp; Synchronization Flow</span>
+      <h1>GitHub OAuth 2.0, AES-256 Token Encryption &amp; Repo Sync</h1>
+      <p>End-to-end authentication and repository discovery pipeline: Spring Security OAuth2 authorization code exchange, symmetric AES-256 token encryption at rest, HttpOnly session cookie management, and paginated GitHub repository synchronization.</p>
+    </div>
+
+    <div class="diagram-card">
+      <svg viewBox="0 0 1300 940" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="0.5"/>
+          </pattern>
+          <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891b2"/>
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+          </marker>
+          <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+          </marker>
+          <marker id="arrow-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Canvas Background -->
+        <rect width="1300" height="940" fill="#ffffff"/>
+        <rect width="1300" height="940" fill="url(#grid)"/>
+
+        <!-- ======================================================================= -->
+        <!-- 1. ALL CONNECTOR ARROWS (DRAWN FIRST SO BOXES MASK THEM CLEANLY)        -->
+        <!-- ======================================================================= -->
+
+        <!-- Step 1: F1 (Login Page) -> B1 (SecurityConfig OAuth2 Endpoint) -->
+        <line x1="365" y1="122" x2="465" y2="122" stroke="#0891b2" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+        <!-- Step 2: B1 (SecurityConfig) <-> E1 (GitHub OAuth 2.0 Server) -->
+        <line x1="835" y1="122" x2="935" y2="122" stroke="#e11d48" stroke-width="1.6" marker-start="url(#arrow-rose)" marker-end="url(#arrow-rose)"/>
+
+        <!-- Step 3: B1 -> B2 (GithubOAuth2UserService) -->
+        <line x1="650" y1="170" x2="650" y2="220" stroke="#e11d48" stroke-width="1.6" marker-end="url(#arrow-rose)"/>
+
+        <!-- Step 4: B2 <-> E2 (GitHub REST API /user) -->
+        <line x1="835" y1="275" x2="935" y2="275" stroke="#64748b" stroke-width="1.6" marker-start="url(#arrow-slate)" marker-end="url(#arrow-slate)"/>
+
+        <!-- Step 5: B2 -> B3 (CryptoConfig + UserService) -->
+        <line x1="650" y1="325" x2="650" y2="375" stroke="#e11d48" stroke-width="1.6" marker-end="url(#arrow-rose)"/>
+
+        <!-- Step 6: B3 -> E3 (Neon PostgreSQL users table) -->
+        <line x1="835" y1="435" x2="935" y2="435" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arrow-purple)"/>
+
+        <!-- Step 7: B1/B2 Success Handler Redirects to F2 (/auth/callback) via gutter x=415 -->
+        <path d="M 465 150 L 415 150 L 415 280 L 365 280" fill="none" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow-rose)"/>
+
+        <!-- Step 8: F2 (/auth/callback) -> B4 (AuthController GET /api/auth/me) via gutter x=402 -->
+        <path d="M 365 325 L 402 325 L 402 565 L 465 565" fill="none" stroke="#0891b2" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+        <!-- Step 9: F2 -> F3 (RequireAuth + proxy.ts) -->
+        <line x1="210" y1="355" x2="210" y2="435" stroke="#0891b2" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+        <!-- Step 10: F3 -> F4 (useRepos / useRefreshRepos) -->
+        <line x1="210" y1="540" x2="210" y2="620" stroke="#0891b2" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+        <!-- Step 11: F4 -> B5 (RepoController + RepoService) -->
+        <line x1="365" y1="705" x2="465" y2="705" stroke="#0891b2" stroke-width="1.6" marker-end="url(#arrow-cyan)"/>
+
+        <!-- Step 12: B5 -> B3 (Decrypt Access Token in-memory via gutter x=450) -->
+        <path d="M 465 690 L 448 690 L 448 450 L 465 450" fill="none" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-rose)"/>
+
+        <!-- Step 13: B5 <-> E4 (GitHub REST API /user/repos Paginated) -->
+        <path d="M 835 705 L 885 705 L 885 632 L 935 632" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#arrow-slate)" marker-end="url(#arrow-slate)"/>
+
+        <!-- Step 14: B5 -> E5 (Neon PostgreSQL repositories table upsert) -->
+        <line x1="835" y1="755" x2="935" y2="755" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arrow-purple)"/>
+
+        <!-- ======================================================================= -->
+        <!-- 2. REGION CONTAINERS                                                    -->
+        <!-- ======================================================================= -->
+
+        <!-- Region 1: Frontend Next.js -->
+        <rect x="30" y="20" width="360" height="810" rx="12" fill="rgba(8, 145, 178, 0.02)" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="50" y="48" fill="#0891b2" font-size="11" font-weight="700" letter-spacing="0.08em">1. NEXT.JS 16 CLIENT (BROWSER &amp; EDGE)</text>
+
+        <!-- Region 2: Backend Spring Security & Repo Engine -->
+        <rect x="440" y="20" width="420" height="810" rx="12" fill="rgba(5, 150, 105, 0.02)" stroke="#059669" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="460" y="48" fill="#059669" font-size="11" font-weight="700" letter-spacing="0.08em">2. SPRING BOOT 4.1 AUTH &amp; REPO ENGINE</text>
+
+        <!-- Region 3: External GitHub & Neon Database -->
+        <rect x="910" y="20" width="360" height="810" rx="12" fill="rgba(124, 58, 237, 0.02)" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="930" y="48" fill="#7c3aed" font-size="11" font-weight="700" letter-spacing="0.08em">3. GITHUB CLOUD &amp; NEON POSTGRESQL</text>
+
+        <!-- ======================================================================= -->
+        <!-- 3. COMPONENT BOXES (OPAQUE WHITE MASK + SEMANTIC FILL)                  -->
+        <!-- ======================================================================= -->
+
+        <!-- COLUMN 1: FRONTEND -->
+        <!-- F1: Login Page -->
+        <rect x="55" y="75" width="310" height="95" rx="6" fill="#ffffff"/>
+        <rect x="55" y="75" width="310" height="95" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="210" y="102" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">app/login/page.tsx</text>
+        <text x="210" y="122" text-anchor="middle" fill="#475569" font-size="10">"Continue with GitHub" CTA</text>
+        <text x="210" y="140" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">window.location → /oauth2/authorization/github</text>
+        <text x="210" y="156" text-anchor="middle" fill="#64748b" font-size="9">Handles ?error=oauth_failed banner</text>
+
+        <!-- F2: OAuth Callback Page -->
+        <rect x="55" y="250" width="310" height="105" rx="6" fill="#ffffff"/>
+        <rect x="55" y="250" width="310" height="105" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="210" y="276" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">app/auth/callback/page.tsx</text>
+        <text x="210" y="296" text-anchor="middle" fill="#475569" font-size="10">Verifies session via useCurrentUser()</text>
+        <text x="210" y="314" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">Sets devpilot_auth=1 hint cookie (7d)</text>
+        <text x="210" y="332" text-anchor="middle" fill="#64748b" font-size="9">Redirects authenticated user to /dashboard</text>
+
+        <!-- F3: Route Protection -->
+        <rect x="55" y="435" width="310" height="105" rx="6" fill="#ffffff"/>
+        <rect x="55" y="435" width="310" height="105" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="210" y="461" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">proxy.ts &amp; RequireAuth.tsx</text>
+        <text x="210" y="481" text-anchor="middle" fill="#475569" font-size="10">Dual-layer navigation protection</text>
+        <text x="210" y="499" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">Edge checks devpilot_auth cookie</text>
+        <text x="210" y="517" text-anchor="middle" fill="#64748b" font-size="9">Client boundary guards /dashboard &amp; /chat/*</text>
+
+        <!-- F4: Repo Sync Hooks -->
+        <rect x="55" y="620" width="310" height="115" rx="6" fill="#ffffff"/>
+        <rect x="55" y="620" width="310" height="115" rx="6" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="210" y="646" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">hooks/use-repos.ts</text>
+        <text x="210" y="666" text-anchor="middle" fill="#475569" font-size="10">useRepos() &amp; useRefreshRepos()</text>
+        <text x="210" y="684" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">GET /api/repos?refresh=false (cached)</text>
+        <text x="210" y="702" text-anchor="middle" fill="#0891b2" font-size="9.5" font-weight="600">Auto-triggers ?refresh=true if DB empty</text>
+        <text x="210" y="720" text-anchor="middle" fill="#64748b" font-size="9">"Sync GitHub" button forces ?refresh=true</text>
+
+        <!-- COLUMN 2: BACKEND -->
+        <!-- B1: SecurityConfig -->
+        <rect x="465" y="75" width="370" height="95" rx="6" fill="#ffffff"/>
+        <rect x="465" y="75" width="370" height="95" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="650" y="101" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">SecurityConfig.java</text>
+        <text x="650" y="121" text-anchor="middle" fill="#475569" font-size="10">Spring Security 6 OAuth2 Filter Chain</text>
+        <text x="650" y="139" text-anchor="middle" fill="#e11d48" font-size="9.5" font-weight="600">Scopes: read:user, repo (Public &amp; Private)</text>
+        <text x="650" y="156" text-anchor="middle" fill="#64748b" font-size="9">Issues HttpOnly DEVPILOT_SESSION (SameSite=Lax)</text>
+
+        <!-- B2: GithubOAuth2UserService -->
+        <rect x="465" y="220" width="370" height="105" rx="6" fill="#ffffff"/>
+        <rect x="465" y="220" width="370" height="105" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="650" y="246" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">GithubOAuth2UserService.java</text>
+        <text x="650" y="266" text-anchor="middle" fill="#475569" font-size="10">Custom DefaultOAuth2UserService</text>
+        <text x="650" y="284" text-anchor="middle" fill="#e11d48" font-size="9.5" font-weight="600">Extracts OAuth2AccessToken &amp; scopes</text>
+        <text x="650" y="302" text-anchor="middle" fill="#64748b" font-size="9">Wraps User entity in AppUserPrincipal</text>
+
+        <!-- B3: CryptoConfig + UserService -->
+        <rect x="465" y="375" width="370" height="105" rx="6" fill="#ffffff"/>
+        <rect x="465" y="375" width="370" height="105" rx="6" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="650" y="401" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">CryptoConfig &amp; UserService.java</text>
+        <text x="650" y="421" text-anchor="middle" fill="#475569" font-size="10">Spring Security Crypto TextEncryptor</text>
+        <text x="650" y="439" text-anchor="middle" fill="#e11d48" font-size="9.5" font-weight="600">Encryptors.text(password, hexSalt) · AES-256</text>
+        <text x="650" y="457" text-anchor="middle" fill="#64748b" font-size="9">encrypt() on upsert · decryptAccessToken() in RAM</text>
+
+        <!-- B4: AuthController -->
+        <rect x="465" y="530" width="370" height="95" rx="6" fill="#ffffff"/>
+        <rect x="465" y="530" width="370" height="95" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="650" y="556" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">AuthController.java (/api/auth)</text>
+        <text x="650" y="576" text-anchor="middle" fill="#475569" font-size="10">CurrentUser.require() from SecurityContext</text>
+        <text x="650" y="594" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">GET /me → UserResponse DTO (no token exposed)</text>
+        <text x="650" y="611" text-anchor="middle" fill="#64748b" font-size="9">POST /logout → invalidates session &amp; clears cookie</text>
+
+        <!-- B5: RepoController + RepoService -->
+        <rect x="465" y="675" width="370" height="115" rx="6" fill="#ffffff"/>
+        <rect x="465" y="675" width="370" height="115" rx="6" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="650" y="701" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">RepoController &amp; RepoService.java</text>
+        <text x="650" y="721" text-anchor="middle" fill="#475569" font-size="10">syncAndListRepos(userId) · @Transactional</text>
+        <text x="650" y="739" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">1. Decrypts user GitHub PAT in memory</text>
+        <text x="650" y="757" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="600">2. Fetches up to 1,000 repos via GithubApiClient</text>
+        <text x="650" y="775" text-anchor="middle" fill="#64748b" font-size="9">3. Upserts metadata, preserves existing indexStatus</text>
+
+        <!-- COLUMN 3: EXTERNAL & DATABASE -->
+        <!-- E1: GitHub OAuth 2.0 Server -->
+        <rect x="935" y="75" width="310" height="110" rx="6" fill="#ffffff"/>
+        <rect x="935" y="75" width="310" height="110" rx="6" fill="rgba(100, 116, 139, 0.08)" stroke="#64748b" stroke-width="1.5"/>
+        <text x="1090" y="101" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">GitHub OAuth 2.0 Server</text>
+        <text x="1090" y="121" text-anchor="middle" fill="#475569" font-size="10">github.com/login/oauth/authorize</text>
+        <text x="1090" y="139" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="600">Callback: /login/oauth2/code/github</text>
+        <text x="1090" y="157" text-anchor="middle" fill="#64748b" font-size="9">Exchanges ?code for gho_*** Access Token</text>
+
+        <!-- E2: GitHub /user API -->
+        <rect x="935" y="245" width="310" height="105" rx="6" fill="#ffffff"/>
+        <rect x="935" y="245" width="310" height="105" rx="6" fill="rgba(100, 116, 139, 0.08)" stroke="#64748b" stroke-width="1.5"/>
+        <text x="1090" y="271" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">GitHub REST API (/user)</text>
+        <text x="1090" y="291" text-anchor="middle" fill="#475569" font-size="10">GET https://api.github.com/user</text>
+        <text x="1090" y="309" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="600">Returns id, login, name, avatar_url</text>
+        <text x="1090" y="327" text-anchor="middle" fill="#64748b" font-size="9">Authenticated via Bearer OAuth2 token</text>
+
+        <!-- E3: Neon PostgreSQL users table -->
+        <rect x="935" y="405" width="310" height="120" rx="6" fill="#ffffff"/>
+        <rect x="935" y="405" width="310" height="120" rx="6" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="1090" y="431" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Neon PostgreSQL · users</text>
+        <text x="1090" y="451" text-anchor="middle" fill="#475569" font-size="10">Upsert by github_id (UNIQUE)</text>
+        <text x="1090" y="469" text-anchor="middle" fill="#7c3aed" font-size="9.5" font-weight="600">access_token: AES-256 hex ciphertext</text>
+        <text x="1090" y="487" text-anchor="middle" fill="#64748b" font-size="9">Plaintext token NEVER written to disk</text>
+        <text x="1090" y="505" text-anchor="middle" fill="#64748b" font-size="9">Stores github_username, avatar_url, scopes</text>
+
+        <!-- E4: GitHub /user/repos API -->
+        <rect x="935" y="580" width="310" height="105" rx="6" fill="#ffffff"/>
+        <rect x="935" y="580" width="310" height="105" rx="6" fill="rgba(100, 116, 139, 0.08)" stroke="#64748b" stroke-width="1.5"/>
+        <text x="1090" y="606" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">GitHub API (/user/repos)</text>
+        <text x="1090" y="626" text-anchor="middle" fill="#475569" font-size="10">GithubApiClient.listUserRepos()</text>
+        <text x="1090" y="644" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="600">per_page=100 · page=1..10 · sort=updated</text>
+        <text x="1090" y="662" text-anchor="middle" fill="#64748b" font-size="9">affiliation=owner,collaborator,org_member</text>
+
+        <!-- E5: Neon PostgreSQL repositories table -->
+        <rect x="935" y="715" width="310" height="95" rx="6" fill="#ffffff"/>
+        <rect x="935" y="715" width="310" height="95" rx="6" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="1090" y="741" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Neon PostgreSQL · repositories</text>
+        <text x="1090" y="761" text-anchor="middle" fill="#475569" font-size="10">Upsert by UNIQUE(user_id, github_repo_id)</text>
+        <text x="1090" y="779" text-anchor="middle" fill="#7c3aed" font-size="9.5" font-weight="600">New repos initialized as index_status=PENDING</text>
+        <text x="1090" y="796" text-anchor="middle" fill="#64748b" font-size="9">Sorted alphabetically by full_name</text>
+
+        <!-- ======================================================================= -->
+        <!-- 4. CONNECTOR STEP LABELS                                                -->
+        <!-- ======================================================================= -->
+        <rect x="372" y="103" width="85" height="16" rx="3" fill="#ffffff"/>
+        <text x="415" y="114" text-anchor="middle" fill="#0891b2" font-size="8.5" font-weight="700">1. OAuth Redirect</text>
+
+        <rect x="843" y="103" width="84" height="16" rx="3" fill="#ffffff"/>
+        <text x="885" y="114" text-anchor="middle" fill="#e11d48" font-size="8.5" font-weight="700">2. Code → Token</text>
+
+        <rect x="843" y="256" width="84" height="16" rx="3" fill="#ffffff"/>
+        <text x="885" y="267" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="700">3. GET /user</text>
+
+        <rect x="843" y="416" width="84" height="16" rx="3" fill="#ffffff"/>
+        <text x="885" y="427" text-anchor="middle" fill="#7c3aed" font-size="8.5" font-weight="700">4. Save Cipher</text>
+
+        <rect x="372" y="261" width="84" height="16" rx="3" fill="#ffffff"/>
+        <text x="414" y="272" text-anchor="middle" fill="#e11d48" font-size="8.5" font-weight="700">5. 302 Callback</text>
+
+        <rect x="370" y="546" width="88" height="16" rx="3" fill="#ffffff"/>
+        <text x="414" y="557" text-anchor="middle" fill="#0891b2" font-size="8.5" font-weight="700">6. GET /auth/me</text>
+
+        <rect x="370" y="686" width="88" height="16" rx="3" fill="#ffffff"/>
+        <text x="414" y="697" text-anchor="middle" fill="#0891b2" font-size="8.5" font-weight="700">7. ?refresh=true</text>
+
+        <rect x="843" y="736" width="84" height="16" rx="3" fill="#ffffff"/>
+        <text x="885" y="747" text-anchor="middle" fill="#7c3aed" font-size="8.5" font-weight="700">8. Upsert Repos</text>
+
+        <!-- ======================================================================= -->
+        <!-- 5. LEGEND (BELOW REGION CONTAINERS)                                     -->
+        <!-- ======================================================================= -->
+        <rect x="30" y="855" width="1240" height="60" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="55" y="890" fill="#0f172a" font-size="11" font-weight="700">LEGEND:</text>
+
+        <rect x="135" y="876" width="18" height="18" rx="4" fill="rgba(8, 145, 178, 0.08)" stroke="#0891b2" stroke-width="1.5"/>
+        <text x="162" y="890" fill="#334155" font-size="10.5" font-weight="600">Next.js 16 Client &amp; Guards</text>
+
+        <rect x="375" y="876" width="18" height="18" rx="4" fill="rgba(225, 29, 72, 0.08)" stroke="#e11d48" stroke-width="1.5"/>
+        <text x="402" y="890" fill="#334155" font-size="10.5" font-weight="600">OAuth2 &amp; AES-256 Security</text>
+
+        <rect x="615" y="876" width="18" height="18" rx="4" fill="rgba(5, 150, 105, 0.08)" stroke="#059669" stroke-width="1.5"/>
+        <text x="642" y="890" fill="#334155" font-size="10.5" font-weight="600">Spring REST Controllers &amp; Sync</text>
+
+        <rect x="875" y="876" width="18" height="18" rx="4" fill="rgba(124, 58, 237, 0.08)" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="902" y="890" fill="#334155" font-size="10.5" font-weight="600">Neon PostgreSQL Storage</text>
+
+        <rect x="1095" y="876" width="18" height="18" rx="4" fill="rgba(100, 116, 139, 0.08)" stroke="#64748b" stroke-width="1.5"/>
+        <text x="1122" y="890" fill="#334155" font-size="10.5" font-weight="600">GitHub Cloud API</text>
+      </svg>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <h3>1. Zero-Leakage OAuth2 &amp; Session Model</h3>
+        <ul>
+          <li><strong>Spring Security OAuth2 Login</strong> initiates the authorization code grant at <code>/oauth2/authorization/github</code> with <code>read:user,repo</code> scopes so both public and private repositories can be indexed.</li>
+          <li><strong>HttpOnly Session Cookie</strong> (<code>DEVPILOT_SESSION</code>, 7-day timeout, <code>SameSite=Lax</code>) authenticates all browser API requests with <code>credentials: "include"</code>.</li>
+          <li><strong>API EntryPoint</strong> returns clean <code>401 Unauthorized</code> JSON status on <code>/api/**</code> rather than HTML login redirects.</li>
+        </ul>
+      </div>
+      <div class="summary-card">
+        <h3>2. AES-256 Encryption at Rest</h3>
+        <ul>
+          <li><strong>CryptoConfig</strong> provisions a symmetric <code>TextEncryptor</code> bean via <code>Encryptors.text(password, salt)</code> backed by AES-256.</li>
+          <li><strong>Upsert Encryption</strong>: <code>UserService.upsertFromGitHub()</code> immediately encrypts the GitHub OAuth access token before writing to the <code>users.access_token</code> column.</li>
+          <li><strong>In-Memory Decryption</strong>: Plaintext tokens are decrypted only transiently inside <code>RepoService</code> and <code>IndexingService</code> and are never serialized into DTOs or logs.</li>
+        </ul>
+      </div>
+      <div class="summary-card">
+        <h3>3. Smart Repository Synchronization</h3>
+        <ul>
+          <li><strong>Auto-Discovery on First Login</strong>: <code>useRepos()</code> queries <code>GET /api/repos?refresh=false</code>; if the database returns an empty list, it automatically invokes <code>?refresh=true</code>.</li>
+          <li><strong>Paginated GitHub Fetch</strong>: <code>GithubApiClient.listUserRepos()</code> fetches up to 10 pages (<code>per_page=100</code>) across owner, collaborator, and organization member affiliations.</li>
+          <li><strong>Idempotent Upsert</strong>: Matches on <code>UNIQUE(user_id, github_repo_id)</code>, updating metadata while preserving existing <code>indexStatus</code> and <code>chunkCount</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      DevPilot System Architecture · Diagram 01 of 05 · OAuth 2.0, AES-256 Crypto &amp; Repository Sync
+    </div>
+  </div>
+</body>
+</html>

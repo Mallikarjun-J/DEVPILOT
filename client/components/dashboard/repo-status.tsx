@@ -1,5 +1,4 @@
 import type { IndexStatus, Repository } from "@/lib/api";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export function indexStatusLabel(status: IndexStatus) {
@@ -22,22 +21,35 @@ export function IndexStatusBadge({
   status: IndexStatus;
   className?: string;
 }) {
-  const variant =
-    status === "READY"
-      ? "default"
-      : status === "FAILED"
-        ? "destructive"
-        : status === "INDEXING"
-          ? "secondary"
-          : "outline";
-
   return (
-    <Badge variant={variant} className={cn(className)}>
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        status === "READY" &&
+          "border-foreground/20 bg-foreground text-background",
+        status === "INDEXING" &&
+          "border-border bg-secondary text-foreground",
+        status === "FAILED" &&
+          "border-destructive/30 bg-destructive/10 text-destructive",
+        status === "PENDING" &&
+          "border-border bg-transparent text-muted-foreground",
+        className
+      )}
+    >
       {status === "INDEXING" && (
-        <span className="mr-1 size-1.5 animate-pulse rounded-full bg-current" />
+        <span
+          aria-hidden="true"
+          className="size-1.5 animate-pulse rounded-full bg-current"
+        />
+      )}
+      {status === "READY" && (
+        <span
+          aria-hidden="true"
+          className="size-1.5 rounded-full bg-current opacity-70"
+        />
       )}
       {indexStatusLabel(status)}
-    </Badge>
+    </span>
   );
 }
 
@@ -46,8 +58,8 @@ export function languageColor(language: string | null) {
     TypeScript: "bg-sky-500",
     JavaScript: "bg-amber-400",
     Java: "bg-orange-500",
-    Python: "bg-emerald-500",
-    Go: "bg-cyan-500",
+    Python: "bg-blue-500",
+    Go: "bg-sky-400",
     Rust: "bg-orange-700",
     Kotlin: "bg-violet-500",
   };
@@ -65,8 +77,12 @@ export function RepoMeta({ repo }: { repo: Repository }) {
           {repo.language}
         </span>
       )}
-      <span>{repo.defaultBranch}</span>
-      {repo.chunkCount > 0 && <span>{repo.chunkCount.toLocaleString()} chunks</span>}
+      <span className="font-mono">{repo.defaultBranch}</span>
+      {repo.chunkCount > 0 && (
+        <span className="tabular-nums">
+          {repo.chunkCount.toLocaleString()} chunks
+        </span>
+      )}
     </div>
   );
 }

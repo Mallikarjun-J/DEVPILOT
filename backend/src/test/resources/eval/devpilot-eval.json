@@ -1,0 +1,263 @@
+[
+  {
+    "id": "sym-01",
+    "category": "exact_symbol",
+    "question": "Where is VECTOR_BATCH_SIZE defined and what value is it set to?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/indexing/IndexingService.java"],
+    "expectedSymbol": "VECTOR_BATCH_SIZE",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-02",
+    "category": "exact_symbol",
+    "question": "Where is the DEVPILOT_SESSION session cookie name configured?",
+    "expectedFiles": [
+      "backend/src/main/resources/application.properties",
+      "backend/src/main/java/devPilot/backend/config/SecurityConfig.java"
+    ],
+    "expectedSymbol": "DEVPILOT_SESSION",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-03",
+    "category": "exact_symbol",
+    "question": "What value is RRF_K set to in the backend?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/ai/RagSettings.java"],
+    "expectedSymbol": "RRF_K",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-04",
+    "category": "exact_symbol",
+    "question": "Where is BACKOFF_SLICE_MS used during embedding rate limit retries?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/indexing/IndexingService.java"],
+    "expectedSymbol": "BACKOFF_SLICE_MS",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-05",
+    "category": "exact_symbol",
+    "question": "Where are HISTORY_MAX_MESSAGES and HISTORY_MAX_CHARS defined?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/ai/RagSettings.java"],
+    "expectedSymbol": "HISTORY_MAX_CHARS",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-06",
+    "category": "exact_symbol",
+    "question": "Which files are listed in SKIP_FILENAMES during repository filtering?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/indexing/CodeFileFilter.java"],
+    "expectedSymbol": "SKIP_FILENAMES",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-07",
+    "category": "exact_symbol",
+    "question": "What is MAX_EMBED_ATTEMPTS set to?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/indexing/IndexingService.java"],
+    "expectedSymbol": "MAX_EMBED_ATTEMPTS",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-08",
+    "category": "exact_symbol",
+    "question": "Where is TOP_K_CHUNKS configured?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/ai/RagSettings.java"],
+    "expectedSymbol": "TOP_K_CHUNKS",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-09",
+    "category": "exact_symbol",
+    "question": "Where is STREAM_TIMEOUT_MS defined and used?",
+    "expectedFiles": [
+      "backend/src/main/java/devPilot/backend/services/ai/RagSettings.java",
+      "backend/src/main/java/devPilot/backend/services/ai/ChatStreamHandler.java"
+    ],
+    "expectedSymbol": "STREAM_TIMEOUT_MS",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-10",
+    "category": "exact_symbol",
+    "question": "Where is deleteBySessionId declared and called?",
+    "expectedFiles": [
+      "backend/src/main/java/devPilot/backend/repository/ChatMessageRepository.java",
+      "backend/src/main/java/devPilot/backend/services/ChatService.java"
+    ],
+    "expectedSymbol": "deleteBySessionId",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-11",
+    "category": "exact_symbol",
+    "question": "Where is RepoFileDiff implemented?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/indexing/RepoFileDiff.java"],
+    "expectedSymbol": "RepoFileDiff",
+    "unanswerable": false
+  },
+  {
+    "id": "sym-12",
+    "category": "exact_symbol",
+    "question": "Where is HybridRanker implemented and how does it calculate RRF scores?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/ai/HybridRanker.java"],
+    "expectedSymbol": "HybridRanker",
+    "unanswerable": false
+  },
+  {
+    "id": "arch-01",
+    "category": "architecture",
+    "question": "How does DevPilot combine dense vector search with PostgreSQL full-text search?",
+    "expectedFiles": [
+      "backend/src/main/java/devPilot/backend/services/ai/CodeContextRetriever.java",
+      "backend/src/main/java/devPilot/backend/services/ai/HybridRanker.java"
+    ],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-02",
+    "category": "architecture",
+    "question": "How does DevPilot compute line numbers and symbol names when chunking source code?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/indexing/CodeChunker.java"],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-03",
+    "category": "architecture",
+    "question": "How are database migrations for pgvector and content_tsv full-text search set up?",
+    "expectedFiles": ["backend/src/main/resources/neon-setup.sql"],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-04",
+    "category": "architecture",
+    "question": "How does the retriever avoid crashing if the content_tsv column has not been created yet?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/ai/CodeContextRetriever.java"],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-05",
+    "category": "architecture",
+    "question": "How does DevPilot protect the LLM prompt against indirect prompt injection from repository code?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/ai/ChatPromptBuilder.java"],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-06",
+    "category": "architecture",
+    "question": "How does stopping a chat response cancel the upstream Gemini SSE stream?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/ai/ChatStreamHandler.java"],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-07",
+    "category": "architecture",
+    "question": "How does multi-turn chat history trimming and session auto-titling work?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/ChatService.java"],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-08",
+    "category": "architecture",
+    "question": "How does DevPilot skip unchanged files during repository re-indexing?",
+    "expectedFiles": [
+      "backend/src/main/java/devPilot/backend/services/indexing/RepoFileDiff.java",
+      "backend/src/main/java/devPilot/backend/services/indexing/IndexingService.java"
+    ],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-09",
+    "category": "architecture",
+    "question": "How do fencing tokens prevent a cancelled indexing thread from overwriting a newer indexing job?",
+    "expectedFiles": [
+      "backend/src/main/java/devPilot/backend/services/indexing/IndexingService.java",
+      "backend/src/main/java/devPilot/backend/entity/IndexJob.java"
+    ],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-10",
+    "category": "architecture",
+    "question": "What happens to stuck INDEXING repositories when the backend restarts?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/indexing/IndexingService.java"],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-11",
+    "category": "architecture",
+    "question": "How does the backend fetch repository trees and base64 file contents from GitHub?",
+    "expectedFiles": ["backend/src/main/java/devPilot/backend/services/github/GithubApiClient.java"],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "arch-12",
+    "category": "architecture",
+    "question": "How does the frontend consume Server-Sent Events when streaming chat messages?",
+    "expectedFiles": [
+      "client/lib/stream-chat.ts",
+      "client/hooks/use-chat.ts"
+    ],
+    "expectedSymbol": null,
+    "unanswerable": false
+  },
+  {
+    "id": "neg-01",
+    "category": "unanswerable",
+    "question": "Where is Stripe subscription billing webhook verification implemented?",
+    "expectedFiles": [],
+    "expectedSymbol": null,
+    "unanswerable": true
+  },
+  {
+    "id": "neg-02",
+    "category": "unanswerable",
+    "question": "Which class handles GraphQL subscription resolvers?",
+    "expectedFiles": [],
+    "expectedSymbol": null,
+    "unanswerable": true
+  },
+  {
+    "id": "neg-03",
+    "category": "unanswerable",
+    "question": "Where is Redis cluster caching configured for repository metadata?",
+    "expectedFiles": [],
+    "expectedSymbol": null,
+    "unanswerable": true
+  },
+  {
+    "id": "neg-04",
+    "category": "unanswerable",
+    "question": "How are Kafka consumers configured to process indexing events?",
+    "expectedFiles": [],
+    "expectedSymbol": null,
+    "unanswerable": true
+  },
+  {
+    "id": "neg-05",
+    "category": "unanswerable",
+    "question": "Where are the Kubernetes Helm charts for autoscaling DevPilot?",
+    "expectedFiles": [],
+    "expectedSymbol": null,
+    "unanswerable": true
+  },
+  {
+    "id": "neg-06",
+    "category": "unanswerable",
+    "question": "Where is SAML 2.0 SSO login configured?",
+    "expectedFiles": [],
+    "expectedSymbol": null,
+    "unanswerable": true
+  }
+]
